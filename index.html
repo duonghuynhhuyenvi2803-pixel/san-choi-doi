@@ -62,11 +62,14 @@ select{font-family:inherit;font-size:16px;padding:4px 10px;border-radius:10px;bo
 .npanel .stats b{display:block;font-size:30px;color:#fff}
 .nbtn{font-family:inherit;font-weight:800;font-size:20px;border:0;border-radius:16px;padding:12px 26px;cursor:pointer;color:#120c2e;background:linear-gradient(90deg,#33e1ff,#9b8cff);box-shadow:0 0 18px rgba(51,225,255,.5)}
 .nbtn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);box-shadow:none}
+#backBtn{position:fixed;right:16px;bottom:16px;z-index:50;font-family:inherit;font-weight:800;font-size:17px;padding:8px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.85);background:rgba(29,42,58,.72);color:#fff;cursor:pointer;backdrop-filter:blur(4px)}
+#backBtn:hover{background:rgba(29,42,58,.9)}
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted></video>
 <canvas id="stage"></canvas>
+<button id="backBtn" class="hidden" title="Về menu (phím Esc)">☰ Menu</button>
 
 <div id="hud" class="hidden">
   <div class="tag p1"><span id="n1">Người 1</span><span class="sc" id="s1">0</span></div>
@@ -1405,6 +1408,12 @@ $('#g-birds').onclick = () => pickGame('birds');
 $('#g-wall').onclick = () => pickGame('wall');
 $('#g-runner').onclick = () => pickGame('runner');
 $('#g-fruit').onclick = () => pickGame('fruit');
+function backToMenu(){   // thoát mọi game, về menu chính
+  ['#hud','#rHud','#reveal','#final','#rOver','#goBtn'].forEach(id => $(id).classList.add('hidden'));
+  setPhase('menu'); show('#menu', true); setStatus('');
+}
+$('#backBtn').onclick = backToMenu;
+setInterval(() => $('#backBtn').classList.toggle('hidden', phase === 'menu' || !$('#menu').classList.contains('hidden')), 200);
 $('#camOff').onclick = () => {   // tắt hẳn camera (đèn camera sẽ tắt)
   (video.srcObject?.getTracks() || []).forEach(t => t.stop()); video.srcObject = null; camOn = false;
   players.forEach(p => p.lm = null); $('#camOff').classList.add('hidden'); setStatus('Đã tắt camera.');
@@ -1414,6 +1423,7 @@ $('#goBtn').onclick = forceStart;
 $('#againBtn').onclick = () => { show('#final', false); game === 'fruit' ? startFruit() : startGame(); };
 $('#menuBtn').onclick = () => { show('#final', false); show('#hud', false); show('#menu', true); setPhase('menu'); };
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && phase !== 'menu'){ backToMenu(); return; }
   if (phase === 'runner') return runner.key(e);
   const now = performance.now(), k = e.key.toLowerCase();
   if (e.repeat) return;
