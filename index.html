@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sân Chơi Đôi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--p1:#2f9be8;--p2:#ff7a2f;--ink:#1d2a3a;--paper:#fffaf0;--muted:#6b7685}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#8fd3ff;font-family:'Baloo 2',system-ui,sans-serif;color:var(--ink)}
+canvas#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+video{display:none}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.hidden{display:none!important}
+.panel{background:var(--paper);border-radius:28px;padding:28px 34px;box-shadow:0 10px 0 rgba(29,42,58,.18),0 30px 60px rgba(0,0,0,.15);max-width:780px;width:100%;margin:auto}
+h1{font-size:54px;line-height:1;font-weight:800;letter-spacing:-.5px}
+h1 span{color:var(--p2)}
+.sub{color:var(--muted);font-size:18px;margin:6px 0 20px}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:18px}
+.game{border:3px solid #e8dfcc;border-radius:20px;padding:14px;text-align:left;background:#fff;cursor:pointer;transition:.15s;font-family:inherit;color:inherit}
+.game b{display:block;font-size:22px}
+.game small{color:var(--muted);font-size:14px;line-height:1.3;display:block}
+.game.active{border-color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.game[disabled]{opacity:.45;cursor:not-allowed}
+.how{background:#f4ecda;border-radius:18px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;margin-bottom:18px}
+.how li{margin-left:20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
+.opt{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--muted)}
+select{font-family:inherit;font-size:16px;padding:4px 10px;border-radius:10px;border:2px solid #e0d6c0;background:#fff}
+.btn{font-family:inherit;font-weight:800;font-size:20px;border:0;border-radius:16px;padding:12px 24px;cursor:pointer;background:var(--ink);color:#fff;box-shadow:0 5px 0 #000a;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #000a}
+.btn.ghost{background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+.status{margin-top:12px;font-size:15px;color:var(--muted);min-height:22px}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 18px;pointer-events:none}
+.tag{background:var(--paper);border-radius:18px;padding:6px 18px;font-weight:800;font-size:22px;box-shadow:0 5px 0 rgba(0,0,0,.18);display:flex;gap:12px;align-items:center}
+.tag .sc{font-size:30px}
+.tag.p1{border-left:10px solid var(--p1)} .tag.p2{border-right:10px solid var(--p2)}
+.tag.mid{font-size:18px;color:var(--muted)}
+.result h2{font-size:40px;line-height:1.1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.card{border-radius:20px;padding:16px;background:#fff;border:4px solid}
+.card.p1{border-color:var(--p1)} .card.p2{border-color:var(--p2)}
+.card .nm{font-weight:800;font-size:20px}
+.card .big{font-size:56px;font-weight:800;line-height:1}
+.card .meta{color:var(--muted);font-size:16px}
+.card .pts{font-size:26px;font-weight:800;margin-top:6px}
+.card .notes{font-size:14px;color:var(--muted)}
+.card.win{background:#fff6d6}
+.hint{color:var(--muted);font-size:15px;margin-top:10px}
+.kbd{display:inline-block;border:2px solid #cfc4ab;border-bottom-width:4px;border-radius:7px;padding:0 7px;font-size:14px;background:#fff;font-weight:700}
+@media (max-width:700px){h1{font-size:40px}.games{grid-template-columns:1fr}.cols{grid-template-columns:1fr}}
+/* --- Game 3: Đường Ray Neon --- */
+#rHud{position:fixed;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none;font-weight:800;color:#fff}
+.rchip{background:rgba(11,9,32,.6);border:1px solid rgba(124,92,255,.6);border-radius:16px;padding:4px 16px;font-size:24px;display:flex;gap:14px;align-items:center}
+.rchip .c{color:#ffc83d} .rchip .h{color:#ff4fd8;letter-spacing:2px}
+#rOver{background:radial-gradient(ellipse at 50% 120%,rgba(124,92,255,.35),rgba(11,9,32,.75) 60%)}
+.npanel{background:rgba(18,14,48,.9);border:2px solid rgba(124,92,255,.6);border-radius:28px;padding:28px 34px;max-width:640px;width:100%;margin:auto;text-align:center;color:#fff;box-shadow:0 0 40px rgba(124,92,255,.45)}
+.npanel .bigs{font-size:72px;font-weight:800;line-height:1;color:#ffc83d}
+.npanel .stats{display:flex;gap:26px;justify-content:center;margin:14px 0 20px;color:#c9c4ee;font-size:18px}
+.npanel .stats b{display:block;font-size:30px;color:#fff}
+.nbtn{font-family:inherit;font-weight:800;font-size:20px;border:0;border-radius:16px;padding:12px 26px;cursor:pointer;color:#120c2e;background:linear-gradient(90deg,#33e1ff,#9b8cff);box-shadow:0 0 18px rgba(51,225,255,.5)}
+.nbtn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);box-shadow:none}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="stage"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="tag p1"><span id="n1">Người 1</span><span class="sc" id="s1">0</span></div>
+  <div class="tag mid" id="roundTag">Vòng 1/5</div>
+  <div class="tag p2"><span class="sc" id="s2">0</span><span id="n2">Người 2</span></div>
+</div>
+
+<!-- MENU -->
+<div class="screen" id="menu">
+  <div class="panel" style="text-align:center">
+    <h1>Sân Chơi <span>Đôi</span></h1>
+    <p class="sub">Một hoặc hai người, một camera: ai nhanh hơn và đúng hơn?</p>
+    <div class="games">
+      <button class="game active" id="g-birds"><b>Đếm Chim</b><small>Chim bay qua màn hình. Vỗ tay đúng số chim bạn đếm được.</small></button>
+      <button class="game" id="g-wall"><b>Vượt Tường</b><small>Tường có lỗ hình người chạy tới. Tạo dáng y chang cái lỗ để lọt qua.</small></button>
+      <button class="game" id="g-fruit"><b>Chém Hoa Quả</b><small>Vung tay chém trái cây bay lên, né bom. 1 hoặc 2 người.</small></button>
+      <button class="game" id="g-runner"><b>Đường Ray Neon</b><small>Chạy kiểu Subway Surfers: bước né tàu, nhảy, ngồi xuống, gom xu.</small></button>
+    </div>
+    <div class="how" id="how-wall" style="display:none">
+      <b>Cách chơi: Vượt Tường</b>
+      <ul>
+        <li>Mỗi người đứng một bên như game Đếm Chim. <b>Lùi xa khoảng 3 m</b> để camera thấy <b>cả người từ đầu tới chân</b>. Nên đặt laptop thấp, ngang hông.</li>
+        <li>Mỗi vòng có 1 bức tường từ xa chạy tới, trên tường đục sẵn <b>lỗ hình người đang tạo dáng</b>. Lỗ đi theo người bạn, bạn chỉ cần đặt <b>tay và chân</b> đúng hướng (dang chân, co chân, đá chân sang bên…).</li>
+        <li>Tay chân nào đúng dáng sẽ hiện <b style="color:#2bb673">xanh lá</b>, chưa đúng thì <b style="color:#e63946">đỏ</b>. Thanh % ở dưới cho biết bạn khớp được bao nhiêu.</li>
+        <li><b>Chế độ 2 người hợp tác:</b> một bức tường chung có hình ghép của 2 người (nắm tay, cổng vòm, trái tim…). Cả hai phải đúng dáng, hình nào có ghi thì phải <b>chạm tay nhau</b> mới lọt. Điểm tính chung cho cả đội.</li>
+        <li>Tường tới nơi mà khớp từ 72% trở lên thì lọt: +100, khớp càng chuẩn càng được thêm, tạo dáng xong càng sớm càng được thêm. Suýt lọt (55–71%) được +20.</li>
+      </ul>
+      <div class="hint">Game này cần camera, không chơi bằng bàn phím được.</div>
+    </div>
+    <div class="how" id="how-fruit" style="display:none">
+      <b>Cách chơi: Chém Hoa Quả</b>
+      <ul>
+        <li>Trái cây (dưa hấu, cam, táo, chanh, thanh long, kiwi) bay lên từ dưới. <b>Vung tay thật nhanh</b> qua trái cây để chém, tay nào cũng được. Vung chậm thì không đứt.</li>
+        <li>Mỗi trái +10. Chém <b>3 trái trở lên trong một nhát</b> được thưởng combo. Chém trúng <b>bom đen dấu ✕</b> bị −30.</li>
+        <li>Mỗi ván 60 giây. Chơi 2 người thì mỗi người chém bên nửa màn hình của mình, trái cây ném y hệt nhau ở 2 bên cho công bằng.</li>
+        <li>Đứng cách laptop khoảng 1,5–2 m, camera thấy rõ 2 tay là được.</li>
+      </ul>
+      <div class="hint">Không có camera: giữ chuột trái rồi kéo để chém.</div>
+    </div>
+    <div class="how" id="how-runner" style="display:none">
+      <b>Cách chơi: Đường Ray Neon (1 người)</b>
+      <ul>
+        <li><b>Bước sang trái / phải</b> chừng 1 bước để đổi làn né tàu.</li>
+        <li><b>Nhảy lên</b> (hoặc giơ 2 tay lên đầu) để vượt rào thấp sọc đỏ trắng. <b>Ngồi xuống</b> để chui qua thanh chắn cam "CÚI XUỐNG".</li>
+        <li>Gom xu: mỗi xu +10 điểm. Có 3 mạng, càng chạy xa tàu càng nhanh.</li>
+        <li>Đặt laptop ngang ngực, lùi xa 2–2,5 m. Lúc đầu đứng thẳng giữa khung hình 2 giây để máy ghi nhớ vị trí gốc.</li>
+      </ul>
+      <div class="hint">Bàn phím: <span class="kbd">←</span> <span class="kbd">→</span> đổi làn · <span class="kbd">↑</span> nhảy · <span class="kbd">↓</span> cúi · <span class="kbd">C</span> đo lại vị trí gốc</div>
+    </div>
+    <div class="how" id="how-birds">
+      <b>Cách chơi: Đếm Chim</b>
+      <ul>
+        <li><b style="color:var(--p1)">Người 1</b> đứng ở nửa <b>trái</b> màn hình, <b style="color:var(--p2)">Người 2</b> ở nửa <b>phải</b>. Lùi ra cho camera thấy từ hông trở lên.</li>
+        <li>Chim (và vài con bướm để đánh lừa) bay qua. <b>Chỉ đếm chim.</b></li>
+        <li>Khi hiện chữ <b>VỖ TAY!</b>, mỗi lần vỗ tay là +1. Vỗ <b>ngang ngực</b>. Đếm xong thì <b>giơ 1 tay thẳng lên trên đầu</b> khoảng 1 giây để chốt. Không chốt thì hết 15 giây máy lấy số đã vỗ.</li>
+        <li>Đúng được +100, chốt càng nhanh càng được thêm điểm, ai đúng mà chốt trước thì +30. Lệch 1 con được +40.</li>
+      </ul>
+      <div class="hint">Không có camera thì dùng bàn phím: Người 1 <span class="kbd">A</span> vỗ, <span class="kbd">S</span> chốt · Người 2 <span class="kbd">L</span> vỗ, <span class="kbd">K</span> chốt · <span class="kbd">Space</span> qua vòng</div>
+    </div>
+    <div class="row" style="margin-bottom:16px">
+      <label class="opt">Số người <select id="mode"><option value="1">1 người</option><option value="2" selected>2 người đối kháng</option><option value="coop" hidden>2 người hợp tác</option></select></label>
+      <label class="opt">Số vòng <select id="rounds"><option>3</option><option selected>5</option><option>7</option></select></label>
+      <label class="opt"><input type="checkbox" id="showCount"> Hiện số đếm lúc vỗ</label>
+    </div>
+    <div class="row">
+      <button class="btn" id="startCam">Bật camera &amp; chơi</button>
+      <button class="btn ghost" id="startKb">Chơi bằng bàn phím</button>
+    </div>
+    <div class="status" id="status"></div>
+    <button class="btn ghost hidden" id="camOff" style="margin-top:10px;font-size:16px;padding:8px 18px">Tắt camera</button>
+    <div class="hint" style="margin-top:14px;line-height:1.45">
+      🔒 Hình camera chỉ được xử lý ngay trên máy của bạn, <b>không gửi lên mạng và không lưu lại</b>.<br>
+      ⚠️ Các game có nhảy, ngồi, vung tay: dọn trống chỗ đứng, để laptop chắc chắn và cách xa tầm tay. Trẻ em chơi nên có người lớn bên cạnh.
+    </div>
+  </div>
+</div>
+
+<button class="btn hidden" id="goBtn" style="position:fixed;bottom:100px;left:50%;transform:translateX(-50%)">Vào game</button>
+
+<!-- GAME 3 -->
+<div id="rHud" class="hidden">
+  <div class="rchip"><span id="rScore">0</span><span class="c">● <span id="rCoin">0</span></span></div>
+  <div class="rchip"><span class="h" id="rLife">♥♥♥</span></div>
+</div>
+<div class="screen hidden" id="rOver">
+  <div class="npanel">
+    <div style="font-size:26px;color:#c9c4ee">Hết mạng rồi!</div>
+    <div class="bigs" id="rOScore">0</div>
+    <div class="stats"><div><b id="rOCoin">0</b>xu</div><div><b id="rODist">0 m</b>quãng đường</div><div><b id="rOBest">0</b>kỷ lục</div></div>
+    <div class="row"><button class="nbtn" id="rAgain">Chạy lại</button><button class="nbtn ghost" id="rMenu">Về menu</button></div>
+    <div style="margin-top:12px;color:#b9b3e6;font-size:15px">hoặc giơ 2 tay lên đầu để chạy lại</div>
+  </div>
+</div>
+
+<!-- REVEAL -->
+<div class="screen hidden" id="reveal">
+  <div class="panel result" style="text-align:center">
+    <h2 id="rvTitle">Có 7 con chim!</h2>
+    <div class="cols" id="rvCols"></div>
+    <button class="btn" id="nextBtn">Vòng tiếp</button>
+    <div class="hint">hoặc giơ 1 tay lên cao · <span class="kbd">Space</span></div>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="screen hidden" id="final">
+  <div class="panel result" style="text-align:center">
+    <h2 id="fnTitle">Người 1 thắng!</h2>
+    <div class="cols" id="fnCols"></div>
+    <div class="row">
+      <button class="btn" id="againBtn">Chơi lại</button>
+      <button class="btn ghost" id="menuBtn">Về menu</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const $ = s => document.querySelector(s);
+const cv = $('#stage'), ctx = cv.getContext('2d'), video = $('#cam');
+let W = 0, H = 0;
+const wc = document.createElement('canvas'), wx = wc.getContext('2d');   // lớp vẽ tường (để khoét lỗ)
+function resize(){ const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0);
+  wc.width = cv.width; wc.height = cv.height; wx.setTransform(d,0,0,d,0,0); }
+addEventListener('resize', resize); resize();
+
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const COLORS = ['#2f9be8', '#ff7a2f'];
+const INPUT_LIMIT = 15000, AUTO_LOCK = 3500, HOLD_MS = 400;
+
+const players = [0,1].map(i => ({ i, name:'Người '+(i+1), color:COLORS[i], score:0, count:0, locked:false, lockAt:0,
+  open:true, lastClap:0, holdStart:0, lm:null, seen:0, ready:false, pops:[], flash:0, history:[], roundPts:0, notes:[] }));
+
+let detector = null, camOn = false, lastVideoTime = -1;
+let solo = false;   // chế độ 1 người
+const act = () => solo ? [players[0]] : players;             // người chơi đang tham gia
+const sideX0 = p => solo ? 0 : (p.i ? W/2 : 0), sideW = () => solo ? W : W/2, sideCX = p => sideX0(p) + sideW()/2;
+let phase = 'menu', phaseStart = performance.now(), totalRounds = 5, round = 0, showCount = false;
+let birds = [], actual = 0, inputStart = 0, showDur = 7000;
+
+/* ---------- sound ---------- */
+let ac = null;
+function beep(f, dur=.08, type='sine', vol=.15){
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+dur);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+dur); }catch(e){}
+}
+const chirp = () => { beep(2300+Math.random()*700,.05,'sine',.04); setTimeout(()=>beep(2700+Math.random()*700,.06,'sine',.04),70); };
+
+/* ---------- camera + pose ---------- */
+const setStatus = t => $('#status').textContent = t;
+async function startCamera(){
+  setStatus('Đang bật camera…');
+  const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:1280}, height:{ideal:720}, facingMode:'user' }, audio:false });
+  video.srcObject = stream; await video.play(); camOn = true; $('#camOff').classList.remove('hidden');
+  if (detector) return;   // đã tải bộ nhận diện từ lần trước
+  setStatus('Đang tải bộ nhận diện người (lần đầu hơi lâu)…');
+  const v = await import(MP + '/vision_bundle.mjs');
+  const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numPoses:2,
+    minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+  try { detector = await v.PoseLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch(e){ detector = await v.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+}
+function videoRect(){
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9, s = Math.max(W/vw, H/vh);
+  const dw = vw*s, dh = vh*s; return { dx:(W-dw)/2, dy:(H-dh)/2, dw, dh };
+}
+function detect(now){
+  if (!detector || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  let res; try { res = detector.detectForVideo(video, now); } catch(e){ return; }
+  const r = videoRect();
+  const poses = (res.landmarks || []).map(lm => {
+    const pts = lm.map(p => ({ x:r.dx + (1-p.x)*r.dw, y:r.dy + p.y*r.dh, v:p.visibility ?? 1 })); // mirrored
+    return { pts, cx:(pts[11].x + pts[12].x)/2 };
+  });
+  let slot = [null, null];
+  if (solo){ if (poses.length) slot[0] = poses.reduce((a,b) => Math.abs(a.cx-W/2) < Math.abs(b.cx-W/2) ? a : b); }   // 1 người: lấy người đứng giữa nhất
+  else if (poses.length === 1) slot[poses[0].cx < W/2 ? 0 : 1] = poses[0];
+  else if (poses.length >= 2){ poses.sort((a,b)=>a.cx-b.cx); slot = [poses[0], poses[poses.length-1]]; }
+  slot.forEach((p,i) => { const pl = players[i];
+    if (p){ pl.lm = p.pts; pl.seen = now; handlePose(pl, now); }
+    else if (now - pl.seen > 500){ pl.lm = null; pl.holdStart = 0; } });
+}
+function handlePose(pl, now){
+  const P = pl.lm, ls = P[11], rs = P[12], lw = P[15], rw = P[16], nose = P[0];
+  const sw = Math.hypot(ls.x-rs.x, ls.y-rs.y) || 1;
+  if (lw.v > .3 && rw.v > .3){
+    const d = Math.hypot(lw.x-rw.x, lw.y-rw.y) / sw;   // khoảng cách 2 cổ tay so với vai
+    if (pl.open && d < .45){ pl.open = false; onClap(pl, now); }
+    else if (!pl.open && d > .9) pl.open = true;
+  }
+  const shY = (ls.y + rs.y)/2;
+  const strict = phase === 'input';   // lúc đang vỗ tay thì đòi động tác chốt rõ ràng hơn, tránh chốt nhầm
+  const apart = Math.hypot(lw.x-rw.x, lw.y-rw.y) / sw > 1.0;
+  const up = strict
+    ? w => w.v > .5 && w.y < nose.y - sw*.35 && apart          // tay cao hẳn trên đầu, 2 tay đang tách xa nhau
+    : w => w.v > .15 && w.y < shY - sw*.5;                     // lúc chuẩn bị: chỉ cần giơ cao hơn vai
+  pl.holdNeed = strict ? 900 : HOLD_MS;
+  const blocked = strict && now - pl.lastClap < 800;           // vừa vỗ xong thì chưa cho chốt
+  if (!blocked && (up(lw) || up(rw))){
+    pl.lastUp = now;
+    if (!pl.holdStart) pl.holdStart = now;
+    if (now - pl.holdStart > pl.holdNeed){ pl.holdStart = Infinity; onRaise(pl, now); }
+  } else if (blocked || now - (pl.lastUp || 0) > 250) pl.holdStart = 0;   // chịu được vài khung hình chập chờn
+}
+
+/* ---------- actions ---------- */
+function onClap(pl, now){
+  pl.flash = now;
+  if (phase !== 'input' || pl.locked || now - pl.lastClap < 120) return;
+  pl.count++; pl.lastClap = now;
+  pl.pops.push({ t:now, x:sideCX(pl) + (Math.random()-.5)*120, y:H*.55 });
+  beep(pl.i ? 700 : 520, .07, 'triangle', .18);
+}
+function onRaise(pl, now){
+  if (phase === 'setup' && !pl.ready){ pl.ready = true; beep(880,.12,'sine',.15);
+    if (act().every(p=>p.ready)) setTimeout(startRound, 800); }
+  else if (phase === 'input' && !pl.locked && pl.count > 0) lock(pl, now);
+  else if (phase === 'reveal' && now - phaseStart > 1200) nextRound();
+}
+function lock(pl, now){
+  pl.locked = true; pl.lockAt = now - inputStart; beep(988,.1,'sine',.15); setTimeout(()=>beep(1318,.12,'sine',.15),90);
+  if (act().every(p=>p.locked)) endInput();
+}
+
+/* ---------- game flow ---------- */
+function setPhase(p){ phase = p; phaseStart = performance.now(); $('#goBtn').classList.toggle('hidden', p !== 'setup'); }
+function forceStart(){ if (phase !== 'setup') return; players.forEach(p => p.ready = true); beep(880,.12); startRound(); }
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+function startGame(){
+  totalRounds = +$('#rounds').value; showCount = $('#showCount').checked; solo = $('#mode').value === '1'; coop = game === 'wall' && $('#mode').value === 'coop'; team.history = [];
+  document.querySelector('.tag.p2').style.visibility = solo || coop ? 'hidden' : '';
+  players[0].name = solo ? 'Bạn' : coop ? 'Đội mình' : 'Người 1'; $('#n1').textContent = players[0].name;
+  players.forEach(p => { p.score = 0; p.history = []; p.ready = false; });
+  round = 0; game === 'wall' ? planPoses() : planCounts(); show('#menu', false); show('#final', false); show('#hud', true); setPhase('setup');
+}
+function startRound(){
+  if (phase !== 'setup' && phase !== 'reveal') return;
+  if (game === 'wall') return wallRound();
+  round++; show('#reveal', false);
+  players.forEach(p => { p.count = 0; p.locked = false; p.lockAt = 0; p.open = true; p.pops = []; p.lastClap = 0; });
+  makeBirds(); setPhase('countdown');
+}
+function nextRound(){
+  if (phase !== 'reveal') return;
+  if (round >= totalRounds) return finish();
+  startRound();
+}
+const rnd = (a,b) => a + Math.random()*(b-a), rint = (a,b) => Math.floor(rnd(a, b+1));
+let roundCounts = [];
+function planCounts(){   // mỗi vòng một số chim khác nhau, khó dần, không lặp trong cùng 1 ván
+  const used = new Set(); roundCounts = [];
+  for (let r=0; r<totalRounds; r++){
+    const k = totalRounds > 1 ? r/(totalRounds-1) : 0;
+    let lo = 3 + Math.round(k*6), hi = 6 + Math.round(k*9), n, tries = 0;
+    do { n = rint(lo, hi); if (++tries > 20){ lo = 3; hi = 16; } } while (used.has(n) && tries < 60);
+    used.add(n); roundCounts.push(n);
+  }
+}
+function makeBirds(){
+  const k = totalRounds > 1 ? (round-1)/(totalRounds-1) : 0;   // 0 → 1 độ khó
+  const n = roundCounts[round-1] ?? rint(3, 14);
+  const decoys = k > .3 ? rint(1, 1 + Math.round(k*3)) : 0;
+  showDur = 6000 + k*3000; actual = n; birds = [];
+  const pal = ['#ff5d73','#ffd23f','#3bceac','#7b6cf6','#ff9f1c','#2ec4b6','#e76f51'];
+  for (let i=0; i<n+decoys; i++){
+    const travel = rnd(2200, 4000) * (1 - .3*k);
+    birds.push({ kind: i < n ? 'bird' : 'fly', t0: rnd(0, showDur - travel - 300), travel,
+      dir: Math.random() < .5 ? 1 : -1, yf: rnd(.12, .7), size: rnd(38, 62) * (H/720) * (1 - .25*k*Math.random()),
+      col: pal[i % pal.length], ph: rnd(0, 6), sung: false });
+  }
+}
+function endInput(){
+  if (phase !== 'input') return;
+  const now = performance.now();
+  act().forEach(p => { if (!p.locked){ p.locked = true; p.lockAt = now - inputStart; } });
+  const correct = act().filter(p => p.count === actual);
+  const first = correct.length > 1 ? correct.reduce((a,b) => a.lockAt <= b.lockAt ? a : b) : null;
+  act().forEach(p => {
+    let pts = 0; const notes = [], diff = Math.abs(p.count - actual);
+    if (diff === 0){
+      pts += 100; notes.push('Đúng +100');
+      const sb = Math.max(0, Math.round(50*(1 - p.lockAt/10000))); if (sb){ pts += sb; notes.push('Tốc độ +'+sb); }
+      if (p === first){ pts += 30; notes.push('Chốt trước +30'); }
+    } else if (diff === 1){ pts += 40; notes.push('Lệch 1 con +40'); }
+    else notes.push('Lệch ' + diff + ' con');
+    p.roundPts = pts; p.notes = notes; p.score += pts;
+    p.history.push({ guess:p.count, actual, time:p.lockAt, pts });
+  });
+  correct.length ? (beep(660,.1), setTimeout(()=>beep(880,.1),110), setTimeout(()=>beep(1320,.18),220)) : beep(220,.3,'sawtooth',.08);
+  renderReveal(); setPhase('reveal');
+}
+function renderReveal(){
+  $('#rvTitle').textContent = `Có ${actual} con chim!`;
+  const best = Math.max(...act().map(p=>p.roundPts));
+  $('#rvCols').style.gridTemplateColumns = solo ? '1fr' : '';
+  $('#rvCols').innerHTML = act().map(p => `
+    <div class="card p${p.i+1} ${p.roundPts===best && best>0 ? 'win':''}">
+      <div class="nm" style="color:${p.color}">${p.name}</div>
+      <div class="big">${p.count}</div>
+      <div class="meta">${p.count===actual ? 'Chính xác' : 'Đáp án: '+actual} · ${(p.lockAt/1000).toFixed(1)} giây</div>
+      <div class="pts">+${p.roundPts}</div>
+      <div class="notes">${p.notes.join(' · ')}</div>
+    </div>`).join('');
+  $('#nextBtn').textContent = round >= totalRounds ? 'Xem kết quả' : 'Vòng tiếp';
+  show('#reveal', true);
+}
+function setFinalTitle(){
+  const [a,b] = players;
+  $('#fnTitle').textContent = solo ? `Bạn được ${a.score} điểm!` : a.score === b.score ? 'Hòa nhau!' : (a.score > b.score ? a : b).name + ' thắng!';
+  $('#fnCols').style.gridTemplateColumns = solo ? '1fr' : '';
+}
+function finish(){
+  show('#reveal', false); setPhase('final');
+  const [a,b] = players;
+  setFinalTitle();
+  $('#fnCols').innerHTML = act().map(p => {
+    const ok = p.history.filter(h => h.guess === h.actual);
+    const avg = ok.length ? (ok.reduce((s,h)=>s+h.time,0)/ok.length/1000).toFixed(1)+' giây' : '—';
+    return `<div class="card p${p.i+1} ${p.score>=Math.max(a.score,b.score)?'win':''}">
+      <div class="nm" style="color:${p.color}">${p.name}</div>
+      <div class="big">${p.score}</div>
+      <div class="meta">Đúng ${ok.length}/${p.history.length} vòng · tốc độ TB khi đúng: ${avg}</div>
+      <div class="notes">${p.history.map((h,i)=>`V${i+1}: ${h.guess}/${h.actual}`).join(' · ')}</div>
+    </div>`; }).join('');
+  show('#final', true); [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*130));
+}
+
+/* ---------- update ---------- */
+function update(now){
+  const el = now - phaseStart;
+  if (game === 'wall') updateWall(now, el);
+  if (phase === 'countdown'){
+    const n = 3 - Math.floor(el/1000);
+    if (n !== update.lastN && n > 0){ update.lastN = n; beep(440,.1); }
+    if (el > 3000){ update.lastN = null; beep(880,.15); setPhase('show'); }
+  } else if (phase === 'show'){
+    birds.forEach(b => { if (!b.sung && el >= b.t0){ b.sung = true; if (b.kind==='bird') chirp(); } });
+    if (el > showDur){ setPhase('input'); inputStart = now; beep(1046,.2,'square',.08); }
+  } else if (phase === 'input'){
+    if (el > INPUT_LIMIT) endInput();   // không tự chốt nữa: hết giờ thì lấy số đã vỗ
+  }
+}
+
+/* ---------- drawing ---------- */
+const font = (s,w=800) => `${w} ${s}px "Baloo 2", system-ui, sans-serif`;
+function text(t, x, y, size, fill='#fff', stroke='rgba(29,42,58,.85)', lw=8, w=800){
+  ctx.font = font(size,w); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeText(t,x,y); }
+  ctx.fillStyle = fill; ctx.fillText(t,x,y);
+}
+const clouds = Array.from({length:7}, () => ({ x:Math.random(), y:rnd(.05,.45), s:rnd(.6,1.4), v:rnd(.004,.012) }));
+function drawSky(now){
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#7cc8f7'); g.addColorStop(1,'#e4f6ff');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(W*.86, H*.16, Math.min(W,H)*.07, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  clouds.forEach(c => { const x = ((c.x + now/1000*c.v) % 1.3 - .15)*W, y = c.y*H, s = 40*c.s;
+    ctx.beginPath(); ctx.arc(x,y,s,0,7); ctx.arc(x+s*.9,y+s*.2,s*.8,0,7); ctx.arc(x-s*.9,y+s*.25,s*.7,0,7); ctx.arc(x+s*.2,y-s*.4,s*.7,0,7); ctx.fill(); });
+  ctx.fillStyle = '#8fd17a'; ctx.beginPath(); ctx.moveTo(0,H);
+  for (let x=0; x<=W; x+=20) ctx.lineTo(x, H*.86 + Math.sin(x/140)*H*.03); ctx.lineTo(W,H); ctx.fill();
+  ctx.fillStyle = '#6dbb5a'; ctx.beginPath(); ctx.moveTo(0,H);
+  for (let x=0; x<=W; x+=20) ctx.lineTo(x, H*.92 + Math.sin(x/90+2)*H*.02); ctx.lineTo(W,H); ctx.fill();
+}
+function shade(hex, f){ const n = parseInt(hex.slice(1),16); const c = [n>>16, n>>8&255, n&255].map(v=>Math.round(v*f)); return `rgb(${c})`; }
+function drawBird(x, y, s, dir, t, col){
+  const w = Math.sin(t*14);
+  ctx.save(); ctx.translate(x,y); ctx.scale(dir,1);
+  ctx.fillStyle = shade(col,.75); ctx.beginPath(); ctx.moveTo(-s*.55,0); ctx.lineTo(-s*1.05,-s*.28); ctx.lineTo(-s*1.0,s*.2); ctx.fill(); // đuôi
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0,0,s*.62,s*.4,0,0,7); ctx.fill();               // thân
+  ctx.beginPath(); ctx.arc(s*.5,-s*.22,s*.3,0,7); ctx.fill();                                          // đầu
+  ctx.fillStyle = '#ffb703'; ctx.beginPath(); ctx.moveTo(s*.76,-s*.28); ctx.lineTo(s*1.02,-s*.18); ctx.lineTo(s*.76,-s*.1); ctx.fill();
+  ctx.fillStyle = '#1d2a3a'; ctx.beginPath(); ctx.arc(s*.58,-s*.28,s*.06,0,7); ctx.fill();
+  ctx.fillStyle = shade(col,.8); ctx.beginPath(); ctx.moveTo(-s*.25,-s*.05);                            // cánh
+  ctx.quadraticCurveTo(-s*.2, -s*1.1*w, -s*.75, -s*.95*w); ctx.quadraticCurveTo(-s*.35,-s*.15*w, s*.2,-s*.05); ctx.fill();
+  ctx.restore();
+}
+function drawFly(x, y, s, t, col){
+  const k = .25 + Math.abs(Math.sin(t*16))*.75;
+  ctx.save(); ctx.translate(x,y);
+  [-1,1].forEach(side => { ctx.save(); ctx.scale(side*k,1);
+    ctx.fillStyle = '#c77dff'; ctx.beginPath(); ctx.ellipse(s*.38,-s*.22,s*.38,s*.3,-.4,0,7); ctx.fill();
+    ctx.fillStyle = '#f9a8d4'; ctx.beginPath(); ctx.ellipse(s*.3,s*.2,s*.26,s*.22,.4,0,7); ctx.fill(); ctx.restore(); });
+  ctx.fillStyle = '#3c2a4d'; ctx.beginPath(); ctx.ellipse(0,0,s*.07,s*.35,0,0,7); ctx.fill();
+  ctx.restore();
+}
+function drawBirds(now){
+  const el = now - phaseStart;
+  birds.forEach(b => {
+    const q = (el - b.t0)/b.travel; if (q < 0 || q > 1) return;
+    const span = W + 160, x = b.dir > 0 ? -80 + q*span : W + 80 - q*span;
+    const y = b.yf*H + Math.sin(q*9 + b.ph)*14;
+    b.kind === 'bird' ? drawBird(x, y, b.size, b.dir, now/1000 + b.ph, b.col) : drawFly(x, y, b.size*.8, now/1000 + b.ph);
+  });
+}
+function drawCamera(){
+  const r = videoRect();
+  ctx.save(); ctx.translate(r.dx + r.dw, r.dy); ctx.scale(-1,1); ctx.drawImage(video, 0, 0, r.dw, r.dh); ctx.restore();
+  ctx.fillStyle = 'rgba(14,26,43,.35)'; ctx.fillRect(0,0,W,H);
+}
+function drawSplit(now){
+  act().forEach(p => {
+    const x0 = sideX0(p), f = Math.max(0, 1 - (now - p.flash)/250);
+    ctx.fillStyle = p.color + (camOn ? '22' : '33'); ctx.fillRect(x0,0,sideW(),H);
+    if (f > 0){ ctx.fillStyle = `rgba(255,255,255,${.25*f})`; ctx.fillRect(x0,0,sideW(),H); }
+  });
+  if (!solo){ ctx.save(); ctx.setLineDash([14,12]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(W/2, 70); ctx.lineTo(W/2, H); ctx.stroke(); ctx.restore(); }
+}
+function drawSkeleton(p, now){
+  if (!p.lm) return; const P = p.lm;
+  ctx.strokeStyle = p.color; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  [[11,12],[11,13],[13,15],[12,14],[14,16]].forEach(([a,b]) => { if (P[a].v>.3 && P[b].v>.3){ ctx.beginPath(); ctx.moveTo(P[a].x,P[a].y); ctx.lineTo(P[b].x,P[b].y); ctx.stroke(); } });
+  [15,16].forEach(i => { if (P[i].v > .3){ ctx.fillStyle = p.open ? '#fff' : '#ffd23f'; ctx.beginPath(); ctx.arc(P[i].x,P[i].y,13,0,7); ctx.fill(); ctx.lineWidth = 4; ctx.stroke(); } });
+  if (p.holdStart && isFinite(p.holdStart)){
+    const k = Math.min(1, (now - p.holdStart)/(p.holdNeed || HOLD_MS)), n = { x:(P[11].x+P[12].x)/2, y:Math.min(P[11].y,P[12].y) - 60 };
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(n.x, n.y - 90, 30, -Math.PI/2, -Math.PI/2 + k*Math.PI*2); ctx.stroke();
+  }
+}
+function drawSetup(now){
+  text(solo ? 'Đứng giữa khung hình' : coop ? 'Đứng gần nhau, mỗi người một bên vạch giữa' : 'Mỗi người đứng một bên', W/2, H*.18, 44);
+  act().forEach(p => {
+    const cx = sideCX(p);
+    text(p.name, cx, H*.34, 56, p.color, '#fff', 10);
+    let msg = !camOn ? `Nhấn ${p.i ? 'K' : 'S'} để sẵn sàng` : !p.lm ? (solo ? 'Bước vào khung hình' : `Đứng vào nửa ${p.i ? 'phải' : 'trái'}`) : 'Giơ tay cao qua đầu để sẵn sàng';
+    if (p.ready) msg = 'Sẵn sàng!';
+    text(msg, cx, H*.46, p.ready ? 46 : 30, p.ready ? '#ffd23f' : '#fff');
+  });
+  text('Hoặc bấm nút “Vào game” / phím Space', W/2, H - 60, 24, '#fff');
+  if (game === 'wall') text('Vượt Tường: lùi xa (khoảng 3 m) cho camera thấy cả người, từ đầu tới chân', W/2, H*.6, 24, '#ffd23f');
+}
+function drawInput(now){
+  const el = now - inputStart;
+  text('VỖ TAY ĐẾM SỐ CHIM!', W/2, 110, Math.min(64, W/14), '#ffd23f');
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(W*.2, H-34, W*.6, 12);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(W*.2, H-34, W*.6*Math.max(0, 1 - el/INPUT_LIMIT), 12);
+  act().forEach(p => {
+    const cx = sideCX(p);
+    if (showCount || p.locked) text(p.locked && !showCount ? '✓' : String(p.count), cx, H*.42, 170, p.color, '#fff', 14);
+    else { // không hiện số để đối thủ khỏi nhìn theo, chỉ hiện chấm nháy mỗi lần vỗ
+      const f = Math.max(0, 1 - (now - p.lastClap)/300);
+      ctx.fillStyle = p.color; ctx.globalAlpha = .35 + .65*f; ctx.beginPath(); ctx.arc(cx, H*.42, 50 + 30*f, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      text(p.count ? '?' : '…', cx, H*.42, 70, '#fff', null);
+    }
+    if (p.locked) text(`Đã chốt · ${(p.lockAt/1000).toFixed(1)}s`, cx, H*.6, 34, '#fff');
+    else {
+      text(camOn ? 'Vỗ ngang ngực · Chốt: giơ 1 tay thẳng lên trên đầu' : `${p.i ? 'L' : 'A'} = vỗ · ${p.i ? 'K' : 'S'} = chốt`, cx, H*.6, 24, '#fff');
+    }
+    p.pops = p.pops.filter(o => now - o.t < 700);
+    p.pops.forEach(o => { const k = (now - o.t)/700; ctx.globalAlpha = 1 - k; text('+1', o.x, o.y - k*120, 48, '#fff', p.color, 8); ctx.globalAlpha = 1; });
+  });
+}
+const menuBirds = Array.from({length:6}, (_,i) => ({ yf:rnd(.08,.9), v:rnd(.05,.1), off:Math.random(), s:rnd(20,34), col:['#ff5d73','#ffd23f','#3bceac','#7b6cf6','#ff9f1c','#2ec4b6'][i] }));
+function draw(now){
+  const sky = phase === 'menu' || phase === 'countdown' || phase === 'show' || (!camOn && phase === 'final');
+  if (phase.startsWith('w-')){ drawWallGame(now); hudText(); return; }
+  if (sky) drawSky(now);
+  else if (camOn) drawCamera(); else { ctx.fillStyle = '#24344a'; ctx.fillRect(0,0,W,H); }
+  if (phase === 'menu') menuBirds.forEach(b => drawBird(((now/1000*b.v + b.off) % 1.2 - .1)*W, b.yf*H, b.s, 1, now/1000 + b.off*9, b.col));
+  if (phase === 'countdown'){
+    const n = 3 - Math.floor((now - phaseStart)/1000);
+    text(`Vòng ${round}`, W/2, H*.28, 48);
+    text(n > 0 ? String(n) : 'Bắt đầu!', W/2, H*.5, 180, '#ffd23f');
+    text('Nhìn kỹ, chỉ đếm CHIM thôi nhé!', W/2, H*.72, 32);
+  }
+  if (phase === 'show') drawBirds(now);
+  if (['setup','input','reveal'].includes(phase)){
+    drawSplit(now); act().forEach(p => drawSkeleton(p, now));
+    if (phase === 'setup') drawSetup(now);
+    if (phase === 'input') drawInput(now);
+  }
+  hudText();
+}
+function hudText(){
+  $('#s1').textContent = players[0].score; $('#s2').textContent = players[1].score;
+  $('#roundTag').textContent = phase === 'setup' ? 'Chuẩn bị' : `Vòng ${Math.max(1,round)}/${totalRounds}`;
+}
+function loop(now){ requestAnimationFrame(loop); if (camOn) detect(now); if (phase === 'runner') return runner.frame(now); if (phase === 'fruit') return fruitGame.frame(now); update(now); draw(now); }
+requestAnimationFrame(loop);
+
+/* ================= GAME 2: VƯỢT TƯỜNG ================= */
+// Góc tính theo màn hình (đã lật gương): 0 = chỉ sang phải, 90 = chỉ xuống, -90 = chỉ lên, 180 = chỉ sang trái.
+// L = cánh tay ở bên TRÁI màn hình, R = cánh tay bên PHẢI màn hình. Mỗi tay: [cánh tay trên, cẳng tay].
+// LL/LR = chân bên trái/phải màn hình: [đùi, cẳng chân]. Đứng thẳng ≈ [95,90] và [85,90].
+const ST = { LL:[95,90], LR:[85,90] }, WIDE = { LL:[115,105], LR:[65,75] };
+const POSES = [
+  { name:'Chữ T',              lv:0, L:[180,180],   R:[0,0],       ...ST },
+  { name:'Giơ cao hai tay',    lv:0, L:[-95,-95],   R:[-85,-85],   ...ST },
+  { name:'Chữ Y',              lv:0, L:[-135,-135], R:[-45,-45],   ...ST },
+  { name:'Ngôi sao',           lv:0, L:[-150,-150], R:[-30,-30],   ...WIDE },
+  { name:'Chữ A',              lv:0, L:[125,125],   R:[55,55],     ...WIDE },
+  { name:'Chữ L',              lv:1, L:[180,180],   R:[-90,-90],   ...ST },
+  { name:'Lực sĩ',             lv:1, L:[180,-90],   R:[0,-90],     ...WIDE },
+  { name:'Đường chéo',         lv:1, L:[-135,-135], R:[95,95],     LL:[95,90], LR:[50,50] },
+  { name:'Chống hông',         lv:1, L:[120,45],    R:[60,135],    ...WIDE },
+  { name:'Xin phát biểu',      lv:1, L:[95,95],     R:[-90,-90],   LL:[95,90], LR:[40,40] },
+  { name:'Vũ công',            lv:2, L:[180,-90],   R:[45,45],     LL:[95,90], LR:[35,35] },
+  { name:'Con hạc',            lv:2, L:[180,180],   R:[0,0],       LL:[95,90], LR:[30,100] },
+  { name:'Tấn võ',             lv:2, L:[120,45],    R:[60,135],    LL:[140,95], LR:[40,85] },
+  { name:'Lực sĩ một chân',    lv:2, L:[-135,-135], R:[0,-90],     LL:[150,150], LR:[85,90] },
+  { name:'Cái ấm trà',         lv:2, L:[120,45],    R:[-30,-30],   ...WIDE },
+];
+const WALL_PASS = 72, WALL_NEAR = 55;
+// Hình hợp tác: A = người bên trái màn hình, B = người bên phải. touch = 2 bàn tay ở giữa phải chạm nhau.
+const COOP = [
+  { name:'Nắm tay nhau',     lv:0, touch:true,  A:{ L:[95,95],     R:[25,25],     ...ST },   B:{ L:[155,155],   R:[85,85],     ...ST } },
+  { name:'Đường chân trời',  lv:0, touch:true,  A:{ L:[180,180],   R:[0,0],       ...ST },   B:{ L:[180,180],   R:[0,0],       ...ST } },
+  { name:'Cổng vòm',         lv:1, touch:true,  A:{ L:[95,95],     R:[-50,-20],   ...ST },   B:{ L:[-130,-160], R:[85,85],     ...ST } },
+  { name:'Ngôi sao đôi',     lv:1, touch:true,  A:{ L:[-150,-150], R:[-30,-30],   ...WIDE }, B:{ L:[-150,-150], R:[-30,-30],   ...WIDE } },
+  { name:'Cây cầu',          lv:1, touch:true,  A:{ L:[120,45],    R:[0,0],       ...WIDE }, B:{ L:[180,180],   R:[60,135],    ...WIDE } },
+  { name:'Trái tim',         lv:2, touch:true,  A:{ L:[95,95],     R:[-60,30],    ...ST },   B:{ L:[-120,150],  R:[85,85],     ...ST } },
+  { name:'Chữ M',            lv:2, touch:true,  A:{ L:[-95,-95],   R:[40,40],     ...ST },   B:{ L:[140,140],   R:[-85,-85],   ...ST } },
+  { name:'Gương soi',        lv:2, touch:true,  A:{ L:[180,-90],   R:[0,0],       LL:[140,140], LR:[85,90] }, B:{ L:[180,180], R:[0,-90], LL:[95,90], LR:[40,40] } },
+  { name:'Hai cánh chim',    lv:2, touch:false, A:{ L:[-160,-160], R:[20,20],     LL:[95,90], LR:[85,90] },   B:{ L:[160,160], R:[-20,-20], LL:[95,90], LR:[85,90] } },
+];
+const mirrorPair = q => ({ ...q, A:mirrorPose(q.B), B:mirrorPose(q.A) });
+let coop = false, team = { res:null, touchOk:false, lastTouch:0, history:[] };
+const poseFor = p => coop ? (p.i ? wallPose.B : wallPose.A) : wallPose;
+const mirrorPose = p => ({ ...p, L:p.R.map(a=>180-a), R:p.L.map(a=>180-a), LL:p.LR.map(a=>180-a), LR:p.LL.map(a=>180-a) });
+let wallPlan = [], wallPose = null, wallDur = 6000;
+function planPoses(){
+  const used = new Set(); wallPlan = [];
+  for (let r=0; r<totalRounds; r++){
+    const k = totalRounds > 1 ? r/(totalRounds-1) : 0, lv = k < .34 ? 0 : k < .67 ? 1 : 2;
+    const SRC = coop ? COOP : POSES;
+    let pool = SRC.filter(p => p.lv === lv && !used.has(p.name));
+    if (!pool.length) pool = SRC.filter(p => !used.has(p.name));
+    if (!pool.length) pool = SRC;
+    let p = pool[Math.floor(Math.random()*pool.length)]; used.add(p.name);
+    wallPlan.push(Math.random() < .5 ? (coop ? mirrorPair(p) : mirrorPose(p)) : p);   // lật trái/phải cho đỡ nhàm
+  }
+}
+function wallRound(){
+  round++; wallPose = wallPlan[round-1] || (coop ? COOP[0] : POSES[0]); team.res = null; team.touchOk = false; team.lastTouch = 0;
+  const k = totalRounds > 1 ? (round-1)/(totalRounds-1) : 0;
+  wallDur = 6500 - k*2500;
+  act().forEach(p => { p.wm = null; p.matchedAt = null; p.passSince = 0; p.lastPass = 0; p.best = 0; p.wRes = null; });
+  setPhase('w-count');
+}
+const deg = (a,b) => Math.atan2(b.y-a.y, b.x-a.x)*180/Math.PI;
+const adiff = (a,b) => Math.abs(((a-b)%360 + 540)%360 - 180);
+function limbs(P){   // [tay trái màn hình, tay phải, chân trái, chân phải]
+  const a = [[11,13,15],[12,14,16]].sort((x,y) => P[x[0]].x - P[y[0]].x);
+  const l = [[23,25,27],[24,26,28]].sort((x,y) => P[x[0]].x - P[y[0]].x);
+  return [...a, ...l];
+}
+function matchPose(P, pose){
+  const tg = [pose.L, pose.R, pose.LL, pose.LR], diffs = [];
+  limbs(P).forEach(([s,e,w], i) => {
+    if (P[e].v < .3 || P[w].v < .3){ diffs.push(180,180); return; }
+    diffs.push(adiff(deg(P[s],P[e]), tg[i][0]), adiff(deg(P[e],P[w]), tg[i][1]));
+  });
+  const score = diffs.reduce((s,d) => s + Math.max(0, 1 - d/90), 0) / 8 * 100;
+  return { score, diffs, pass: score >= WALL_PASS && diffs.every((d,i) => d < (i < 4 ? 50 : 55)) };
+}
+function updateWall(now, el){
+  act().forEach(p => {
+    if (p.lm){
+      const a = p.lm[11], b = p.lm[12], A = { x:(a.x+b.x)/2, y:(a.y+b.y)/2, sw:Math.hypot(a.x-b.x, a.y-b.y) };
+      p.anc = p.anc ? { x:p.anc.x+(A.x-p.anc.x)*.3, y:p.anc.y+(A.y-p.anc.y)*.3, sw:p.anc.sw+(A.sw-p.anc.sw)*.3 } : A;
+    }
+    if (phase === 'w-approach'){
+      p.wm = p.lm ? matchPose(p.lm, poseFor(p)) : null;
+      if (p.wm?.pass){ p.lastPass = now; if (!p.passSince) p.passSince = now;
+        if (!p.matchedAt && now - p.passSince > 250) p.matchedAt = now - phaseStart; }
+      else p.passSince = 0;
+      if (p.wm && wallDur - el < 400) p.best = Math.max(p.best, p.wm.score);   // điểm tốt nhất ở 0,4 giây cuối
+    }
+  });
+  if (coop && phase === 'w-approach'){   // kiểm tra 2 bàn tay ở giữa có chạm nhau không
+    const [a, b] = players;
+    team.touchOk = false;
+    if (a.lm && b.lm && wallPose.touch){
+      const wa = a.lm[limbs(a.lm)[1][2]], wb = b.lm[limbs(b.lm)[0][2]];
+      const lim = Math.max(60, 1.4*((a.anc?.sw || 100) + (b.anc?.sw || 100))/2);
+      team.touchOk = wa.v > .3 && wb.v > .3 && Math.hypot(wa.x-wb.x, wa.y-wb.y) < lim;
+      team.hands = [wa, wb];
+    } else team.hands = null;
+    if (team.touchOk || !wallPose.touch) team.lastTouch = now;
+  }
+  if (phase === 'w-count' && el > 3000){ setPhase('w-approach'); beep(330,.3,'sawtooth',.05); }
+  else if (phase === 'w-approach'){
+    if (Math.floor(el/1000) !== updateWall.tick){ updateWall.tick = Math.floor(el/1000); beep(220 + el/30, .06, 'square', .04); }
+    if (el >= wallDur) wallImpact(now);
+  } else if (phase === 'w-hit' && el > 2200){
+    if (round >= totalRounds) wallFinish(); else wallRound();
+  }
+}
+function coopImpact(now){
+  const res = players.map(p => ({ sc:Math.round(Math.max(p.best, p.wm?.score || 0)), pass: now - p.lastPass < 300 }));
+  const touch = !wallPose.touch || now - team.lastTouch < 300;
+  const pass = res.every(r => r.pass) && touch;
+  let pts = 0, notes = [];
+  if (pass){
+    const avg = (res[0].sc + res[1].sc)/2, acc = Math.round(Math.max(0, Math.min(1, (avg - WALL_PASS)/(100 - WALL_PASS)))*50);
+    const late = Math.max(...players.map(p => p.matchedAt ?? wallDur)), spd = Math.round(30*(1 - late/wallDur));
+    pts = 100 + acc + spd + (wallPose.touch ? 20 : 0);
+    notes = [`Chuẩn +${acc}`, `Ăn ý +${spd}`, ...(wallPose.touch ? ['Chạm tay +20'] : [])];
+  } else {
+    if (!res[0].pass) notes.push('Người 1 chưa đúng dáng');
+    if (!res[1].pass) notes.push('Người 2 chưa đúng dáng');
+    if (!touch) notes.push('Chưa chạm tay');
+    if (res.every(r => r.sc >= WALL_NEAR)){ pts = 20; notes.push('Suýt lọt +20'); }
+  }
+  players[0].score += pts;
+  team.res = { pass, pts, notes, sc:res.map(r => r.sc) };
+  team.history.push({ pose:wallPose.name, pass, pts, sc:Math.round((res[0].sc + res[1].sc)/2) });
+  pass ? [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f,.12), i*90)) : beep(90,.35,'sawtooth',.15);
+  setPhase('w-hit');
+}
+function wallImpact(now){
+  if (coop) return coopImpact(now);
+  act().forEach(p => {
+    const sc = Math.max(p.best, p.wm?.score || 0), pass = now - p.lastPass < 300;
+    let pts = 0, notes = [];
+    if (pass){
+      pts = 100; const acc = Math.round(Math.max(0, Math.min(1, (sc - WALL_PASS)/(100 - WALL_PASS)))*50);
+      const spd = p.matchedAt != null ? Math.round(30*(1 - p.matchedAt/wallDur)) : 0;
+      pts += acc + spd; notes = [`Chuẩn +${acc}`, `Nhanh +${spd}`];
+    } else if (sc >= WALL_NEAR){ pts = 20; notes = ['Suýt lọt +20']; }
+    p.score += pts; p.wRes = { pass, sc:Math.round(sc), pts, notes };
+    p.history.push({ pose:wallPose.name, pass, pts, sc:Math.round(sc), t:p.matchedAt });
+  });
+  act().some(p => p.wRes.pass) ? [523,784,1046].forEach((f,i) => setTimeout(() => beep(f,.12), i*90)) : null;
+  act().some(p => !p.wRes.pass) && beep(90,.35,'sawtooth',.15);
+  setPhase('w-hit');
+}
+function wallFinish(){
+  setPhase('final');
+  const [a,b] = players;
+  setFinalTitle();
+  if (coop){
+    const ok = team.history.filter(h => h.pass).length;
+    $('#fnTitle').textContent = `Cả đội lọt ${ok}/${team.history.length} bức tường!`;
+    $('#fnCols').style.gridTemplateColumns = '1fr';
+    $('#fnCols').innerHTML = `<div class="card p1 win"><div class="nm">Đội mình</div><div class="big">${a.score}</div>
+      <div class="notes">${team.history.map(h => `${h.pass ? '✓' : '✗'} ${h.pose} (${h.sc}%)`).join(' · ')}</div></div>`;
+    show('#final', true); [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f,.15), i*130)); return;
+  }
+  $('#fnCols').innerHTML = act().map(p => {
+    const ok = p.history.filter(h => h.pass).length;
+    return `<div class="card p${p.i+1} ${p.score>=Math.max(a.score,b.score)?'win':''}">
+      <div class="nm" style="color:${p.color}">${p.name}</div>
+      <div class="big">${p.score}</div>
+      <div class="meta">Lọt ${ok}/${p.history.length} bức tường</div>
+      <div class="notes">${p.history.map(h => `${h.pass ? '✓' : '✗'} ${h.pose} (${h.sc}%)`).join(' · ')}</div>
+    </div>`; }).join('');
+  show('#final', true); [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f,.15), i*130));
+}
+
+/* ----- vẽ ----- */
+const brick = (() => { const c = document.createElement('canvas'); c.width = 120; c.height = 60; const g = c.getContext('2d');
+  g.fillStyle = '#d9d2c3'; g.fillRect(0,0,120,60);
+  const cols = ['#b5573c','#c0623f','#a94f36','#bb5d3d'];
+  [[0,0],[60,0],[-30,30],[30,30],[90,30]].forEach(([x,y],i) => { g.fillStyle = cols[i%4]; g.fillRect(x+2,y+2,56,26); });
+  return c; })();
+let brickPat = null;
+function figure(c, x, y, sw, pose){   // hình người đủ tay chân (khoét lỗ hoặc vẽ hình mẫu); (x,y) = giữa 2 vai
+  const rad = a => a*Math.PI/180, hipY = y + sw*1.35;
+  c.beginPath(); c.arc(x, y - sw*.88, sw*.42, 0, 7); c.fill();                       // đầu
+  c.fillRect(x - sw*.18, y - sw*.6, sw*.36, sw*.7);                                    // cổ
+  c.beginPath(); c.moveTo(x - sw*.62, y - sw*.12); c.lineTo(x + sw*.62, y - sw*.12);  // thân
+  c.lineTo(x + sw*.55, hipY + sw*.2); c.lineTo(x - sw*.55, hipY + sw*.2); c.closePath(); c.fill();
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const limb = (sx, sy, [u, f], l1, l2, wdt, end) => {
+    const ex = sx + Math.cos(rad(u))*l1, ey = sy + Math.sin(rad(u))*l1;
+    const fx = ex + Math.cos(rad(f))*l2, fy = ey + Math.sin(rad(f))*l2;
+    c.lineWidth = wdt; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(fx, fy); c.stroke();
+    c.beginPath(); c.arc(fx, fy, end, 0, 7); c.fill();
+  };
+  limb(x - sw*.5, y, pose.L, sw*.85, sw*.85, sw*.52, sw*.33);
+  limb(x + sw*.5, y, pose.R, sw*.85, sw*.85, sw*.52, sw*.33);
+  limb(x - sw*.3, hipY, pose.LL, sw*1.2, sw*1.15, sw*.62, sw*.36);
+  limb(x + sw*.3, hipY, pose.LR, sw*1.2, sw*1.15, sw*.62, sw*.36);
+}
+function wallGeom(p, prog){
+  const x0 = coop ? 0 : sideX0(p), half = coop ? W : sideW(), vp = { x:x0 + half/2, y:H*.4 };
+  const s = .1 + .9*Math.pow(Math.min(prog, 1.6), 2);
+  const A = p.anc || { x:coop ? W*(p.i ? .62 : .38) : vp.x, y:H*.4, sw:H*.12 };
+  return { s, rx:vp.x + (x0 - vp.x)*s, ry:vp.y - vp.y*s, rw:half*s, rh:H*s,
+           hx:vp.x + (A.x - vp.x)*s, hy:vp.y + (A.y - vp.y)*s, hsw:A.sw*s };
+}
+function drawWall(p, now){
+  const el = now - phaseStart;
+  let prog = phase === 'w-approach' ? el/wallDur : phase === 'w-hit' ? 1 : 0, alpha = .95, shake = 0;
+  if (phase === 'w-hit'){
+    if ((coop ? team.res?.pass : p.wRes?.pass)){ prog = 1 + el/1500; alpha = Math.max(0, .95 - el/500); }   // lọt: tường lướt qua người
+    else shake = Math.max(0, 1 - el/600) * 14;                                       // bị chặn: tường rung
+  }
+  if (alpha <= 0) return;
+  const g = wallGeom(p, prog), dx = (Math.random()-.5)*shake;
+  brickPat = brickPat || wx.createPattern(brick, 'repeat');
+  brickPat.setTransform(new DOMMatrix().translate(g.rx, g.ry).scale(Math.max(.2, g.s)));
+  wx.clearRect(0, 0, W, H); wx.save();
+  wx.beginPath(); wx.rect(g.rx + dx, g.ry, g.rw, g.rh); wx.clip();
+  wx.fillStyle = brickPat; wx.fillRect(g.rx + dx, g.ry, g.rw, g.rh);
+  wx.globalCompositeOperation = 'destination-out'; wx.fillStyle = wx.strokeStyle = '#000';
+  figure(wx, g.hx + dx, g.hy, g.hsw, poseFor(p));
+  if (coop){ const g2 = wallGeom(players[1], prog); figure(wx, g2.hx + dx, g2.hy, g2.hsw, poseFor(players[1])); }   // tường chung: khoét cả 2 hình
+  wx.globalCompositeOperation = 'source-over';
+  if (phase === 'w-hit' && !(coop ? team.res?.pass : p.wRes?.pass)){ wx.fillStyle = 'rgba(230,57,70,.35)'; wx.fillRect(g.rx, g.ry, g.rw, g.rh); }
+  wx.restore();
+  wx.strokeStyle = coop ? '#ffd23f' : p.color; wx.lineWidth = Math.max(2, 10*g.s); wx.strokeRect(g.rx + dx, g.ry, g.rw, g.rh);
+  ctx.globalAlpha = alpha; ctx.drawImage(wc, 0, 0, W, H); ctx.globalAlpha = 1;
+}
+function drawArmsMatch(p){
+  if (!p.lm) return;
+  const P = p.lm, m = p.wm, seg = (a,b) => { if (P[a].v > .3 && P[b].v > .3){ ctx.beginPath(); ctx.moveTo(P[a].x, P[a].y); ctx.lineTo(P[b].x, P[b].y); ctx.stroke(); } };
+  ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#fff';
+  seg(11,12); seg(23,24); seg(11,23); seg(12,24);
+  limbs(P).forEach((lb, i) => [[lb[0],lb[1]],[lb[1],lb[2]]].forEach(([a,b], j) => {
+    const d = m ? m.diffs[i*2+j] : 180;
+    ctx.strokeStyle = !m ? p.color : d < 30 ? '#2bd67b' : d < 50 ? '#ffd23f' : '#ff4d5e'; seg(a,b);
+  }));
+  [15,16,27,28].forEach(i => { if (P[i].v > .3){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(P[i].x, P[i].y, 10, 0, 7); ctx.fill(); } });
+}
+function drawWallGame(now){
+  const el = now - phaseStart;
+  if (camOn) drawCamera(); else { ctx.fillStyle = '#24344a'; ctx.fillRect(0, 0, W, H); }
+  act().forEach(p => { ctx.fillStyle = p.color + '1c'; ctx.fillRect(sideX0(p), 0, sideW(), H); });
+  if (phase !== 'w-count') (coop ? [players[0]] : act()).forEach(p => drawWall(p, now));
+  if (!solo && !coop){ ctx.save(); ctx.setLineDash([14,12]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(W/2, 70); ctx.lineTo(W/2, H); ctx.stroke(); ctx.restore(); }
+  act().forEach(p => drawArmsMatch(p));
+  if (coop && phase === 'w-approach' && wallPose.touch && team.hands){   // dây nối 2 bàn tay
+    const [a, b] = team.hands; ctx.save(); ctx.setLineDash([10,8]); ctx.lineWidth = 6; ctx.strokeStyle = team.touchOk ? '#2bd67b' : '#ff4d5e';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = team.touchOk ? '#2bd67b' : '#ff4d5e'; [a,b].forEach(h => { ctx.beginPath(); ctx.arc(h.x, h.y, 16, 0, 7); ctx.fill(); });
+  }
+
+  if (phase === 'w-count'){
+    const n = 3 - Math.floor(el/1000);
+    text(`Vòng ${round}: ${wallPose.name}`, W/2, 110, Math.min(52, W/18), '#ffd23f');
+    if (coop){   // hình mẫu chung: 2 người ghép lại
+      const sw = Math.min(W, H)*.06, cy = H*.47, cx = W/2;
+      ctx.fillStyle = 'rgba(255,250,240,.92)'; ctx.beginPath(); ctx.roundRect(cx - sw*6.5, cy - sw*3.1, sw*13, sw*6.6, 24); ctx.fill();
+      players.forEach(p => { ctx.fillStyle = ctx.strokeStyle = p.color; figure(ctx, cx + (p.i ? 1 : -1)*sw*2.2, cy - sw*1.35, sw, poseFor(p)); });
+      if (wallPose.touch) text('Phải chạm tay nhau!', cx, cy + sw*3.6, 24, '#ffd23f');
+    }
+    if (!coop) act().forEach(p => {   // hình mẫu nhỏ mỗi bên
+      const cx = sideCX(p), sw = Math.min(W*.5, H)*.075, cy = H*.47;
+      ctx.fillStyle = 'rgba(255,250,240,.92)'; ctx.beginPath(); ctx.roundRect(cx - sw*3.6, cy - sw*3.1, sw*7.2, sw*6.6, 24); ctx.fill();
+      ctx.fillStyle = ctx.strokeStyle = p.color; figure(ctx, cx, cy - sw*1.35, sw, poseFor(p));
+    });
+    text(n > 0 ? String(n) : 'Tường tới!', W/2, H*.78, n > 0 ? 110 : 70, '#fff');
+    text('Tạo dáng cả tay lẫn chân giống hình mẫu', W/2, H*.9, 26, '#fff');
+  }
+  if (phase === 'w-approach'){
+    const left = Math.max(0, (wallDur - el)/1000);
+    text(left.toFixed(1) + 's', W/2, 110, 46, left < 1.5 ? '#ff4d5e' : '#fff');
+    act().forEach(p => {
+      const cx = sideCX(p), sc = p.wm ? Math.round(p.wm.score) : 0;
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(cx - 120, H - 60, 240, 22);
+      ctx.fillStyle = sc >= WALL_PASS ? '#2bd67b' : sc >= WALL_NEAR ? '#ffd23f' : '#ff4d5e'; ctx.fillRect(cx - 120, H - 60, 240*sc/100, 22);
+      ctx.fillStyle = '#fff'; ctx.fillRect(cx - 120 + 240*WALL_PASS/100 - 2, H - 66, 4, 34);
+      text(p.lm ? `${sc}%` : 'Không thấy người!', cx, H - 90, 30, '#fff');
+    });
+    if (coop && wallPose.touch) text(team.touchOk ? 'Đã chạm tay ✓' : 'Chạm tay nhau!', W/2, H - 50, 30, team.touchOk ? '#2bd67b' : '#ffd23f');
+  }
+  if (phase === 'w-hit' && coop){
+    const r = team.res, k = Math.min(1, el/300);
+    text(r.pass ? 'CẢ ĐỘI LỌT QUA!' : 'BỊ CHẶN!', W/2, H*.38, 72*(.6 + .4*k), r.pass ? '#2bd67b' : '#ff4d5e', '#fff', 10);
+    text(`Người 1: ${r.sc[0]}%  ·  Người 2: ${r.sc[1]}%  ·  +${r.pts}`, W/2, H*.5, 32, '#fff');
+    if (r.notes.length) text(r.notes.join('  ·  '), W/2, H*.58, 24, '#fff');
+  }
+  if (phase === 'w-hit' && !coop){
+    act().forEach(p => {
+      const r = p.wRes, cx = sideCX(p), k = Math.min(1, el/300);
+      text(r.pass ? 'LỌT QUA!' : 'BỊ CHẶN!', cx, H*.38, 64*(.6 + .4*k), r.pass ? '#2bd67b' : '#ff4d5e', '#fff', 10);
+      text(`Khớp ${r.sc}%  ·  +${r.pts}`, cx, H*.5, 34, '#fff');
+      if (r.notes.length) text(r.notes.join('  ·  '), cx, H*.58, 22, '#fff');
+    });
+  }
+}
+
+/* ================= GAME 3: ĐƯỜNG RAY NEON ================= */
+function makeRunner(exitToMenu){
+
+const rnd = (a,b) => a + Math.random()*(b-a);
+
+/* ---------------- âm thanh ---------------- */
+let ac = null;
+function beep(f, dur=.08, type='sine', vol=.12, slide=0){
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(f*slide, t+dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(t+dur); }catch(e){}
+}
+const sCoin = () => { beep(1320,.06,'square',.05); setTimeout(()=>beep(1760,.09,'square',.05),50); };
+const sJump = () => beep(300,.18,'triangle',.12,2.2);
+const sDuck = () => beep(500,.15,'triangle',.1,.5);
+const sHit  = () => { beep(120,.35,'sawtooth',.18,.5); };
+const sLane = () => beep(660,.04,'sine',.06);
+
+/* ---------------- lấy dáng người từ bộ nhận diện chung của Sân Chơi Đôi ---------------- */
+let lm = null, lmRef = null;
+const vRect = videoRect;
+function syncPose(now){
+  const p = players[0];
+  if (p.lm !== lmRef){ lmRef = p.lm; lm = p.lm; if (lm) poseControl(now); }
+  if (!p.lm) lm = null;
+}
+/* ---------------- điều khiển bằng dáng người ---------------- */
+const base = { x:0, y:0, sw:0, ok:false };
+const ctrl = { off:0, dy:0, jumpLatch:false, handLatch:false, duck:false };
+let calib = [];
+function bodyInfo(){
+  if (!lm) return null; const a = lm[11], b = lm[12];
+  if (a.v < .5 || b.v < .5) return null;
+  return { x:(a.x+b.x)/2, y:(a.y+b.y)/2, sw:Math.hypot(a.x-b.x, a.y-b.y) };
+}
+function poseControl(now){
+  const B = bodyInfo(); if (!B) return;
+  if (phase === 'calib'){ calib.push(B); return; }
+  if (!base.ok) return;
+  const off = (B.x - base.x)/base.sw, dy = (B.y - base.y)/base.sw;   // dy âm = người cao lên
+  ctrl.off = off; ctrl.dy = dy;
+  if (phase === 'over'){ handsUp() ? (!ctrl.handLatch && (ctrl.handLatch = true, restart())) : (ctrl.handLatch = false); return; }
+  if (phase !== 'run') return;
+  // làn: bước ra khoảng 0,9 vai là đổi, quay vào dưới 0,45 vai là về giữa (có trễ để khỏi giật)
+  let L = P.target;
+  if (L === 0){ if (off < -.9) L = -1; else if (off > .9) L = 1; }
+  else if (L === -1){ if (off > .9) L = 1; else if (off > -.45) L = 0; }
+  else { if (off < -.9) L = -1; else if (off < .45) L = 0; }
+  if (L !== P.target){ P.target = L; sLane(); }
+  // nhảy: vai nhô lên nhanh
+  if (dy < -.35 && !ctrl.jumpLatch){ ctrl.jumpLatch = true; jump(); } else if (dy > -.15) ctrl.jumpLatch = false;
+  // nhảy kiểu dễ: giơ 2 tay lên đầu
+  if (handsUp()){ if (!ctrl.handLatch){ ctrl.handLatch = true; jump(); } } else ctrl.handLatch = false;
+  // cúi: vai hạ xuống
+  if (dy > .6){ if (!ctrl.duck) sDuck(); ctrl.duck = true; } else if (dy < .35) ctrl.duck = false;
+  if (Math.abs(dy) < .2 && !ctrl.duck) base.y += (B.y - base.y)*.01;   // gốc tự chỉnh dần nếu bà lỡ đứng xa/gần hơn
+}
+function handsUp(){ return lm && lm[15].v > .5 && lm[16].v > .5 && lm[15].y < lm[0].y && lm[16].y < lm[0].y; }
+
+/* ---------------- thế giới game ---------------- */
+let phase = 'menu', phaseT = 0;
+const P = { x:0, target:0, y:0, vy:0, duckUntil:0, lives:3, inv:0, coins:0, dist:0, speed:7, run:0, shake:0 };
+let objs = [], nextRowW = 0, trainUntil = { '-1':0, '0':0, '1':0 };
+const FAR = 62;
+function setPhase(p){ phase = p; phaseT = performance.now(); }
+function reset(){
+  Object.assign(P, { x:0, target:0, y:0, vy:0, duckUntil:0, lives:3, inv:0, coins:0, dist:0, speed:7, run:0, shake:0 });
+  objs = []; nextRowW = 26; trainUntil = { '-1':0, '0':0, '1':0 };
+}
+function jump(){ if (phase === 'run' && P.y <= 0.001){ P.vy = 6.6; sJump(); } }
+const ducking = now => ctrl.duck || now < P.duckUntil;
+function makeRow(w){
+  const k = Math.min(1, P.dist/1600);
+  const lanes = [-1,0,1].filter(l => trainUntil[l] < w - 1);   // làn không bị tàu chiếm
+  if (!lanes.length) return;
+  const free = lanes[Math.floor(Math.random()*lanes.length)];
+  let cand = lanes.filter(l => l !== free).sort(() => Math.random() - .5);
+  const n = Math.min(cand.length, Math.random() < .3 + .45*k ? 2 : 1);
+  for (let i=0; i<n; i++){
+    const l = cand[i], r = Math.random();
+    if (r < .38){ const len = rnd(6, 11); objs.push({ t:'train', lane:l, w, len, col:Math.random() < .5 ? 'red' : 'green' }); trainUntil[l] = w + len; }
+    else if (r < .7) objs.push({ t:'low', lane:l, w });
+    else objs.push({ t:'high', lane:l, w });
+  }
+  // thỉnh thoảng chặn luôn làn trống bằng rào thấp/thanh cao (vẫn qua được nếu nhảy/cúi)
+  if (k > .3 && Math.random() < .25*k) objs.push({ t: Math.random() < .5 ? 'low' : 'high', lane:free, w });
+  else for (let i=0; i<5; i++) objs.push({ t:'coin', lane:free, w: w - 4 + i*1.3, h:.5 });
+  if (Math.random() < .35){ const l = cand[0] ?? free; const o = objs.find(o => o.w === w && o.lane === l && o.t === 'low');
+    if (o) for (let i=0; i<4; i++) objs.push({ t:'coin', lane:l, w: w - 1.5 + i, h: .5 + Math.sin(i/3*Math.PI)*1.1 }); }   // vòng xu trên rào thấp
+}
+
+/* ---------------- cập nhật ---------------- */
+let lastT = performance.now();
+function update(now){
+  const dt = Math.min(.05, (now - lastT)/1000); lastT = now;
+  P.x += (P.target - P.x) * Math.min(1, dt*12);
+  if (phase === 'calib'){
+    const el = now - phaseT;
+    if (el > 2200){
+      const s = calib.slice(-25);
+      if (s.length > 8){
+        base.x = s.reduce((a,b)=>a+b.x,0)/s.length; base.y = s.reduce((a,b)=>a+b.y,0)/s.length; base.sw = s.reduce((a,b)=>a+b.sw,0)/s.length;
+        base.ok = true; beep(880,.15); setPhase(P.dist > 0 ? 'run' : 'count');
+      } else { calib = []; setPhase('calib'); }
+    }
+    return;
+  }
+  if (phase === 'count'){ const n = 3 - Math.floor((now - phaseT)/1000); if (n !== update.n){ update.n = n; if (n > 0) beep(440,.1); }
+    if (now - phaseT > 3000){ update.n = null; beep(990,.2); setPhase('run'); } return; }
+  if (phase !== 'run') return;
+
+  P.speed = Math.min(16, 7 + P.dist/180);
+  const dz = P.speed*dt; P.dist += dz; P.run += dt;
+  P.vy -= 19*dt; P.y = Math.max(0, P.y + P.vy*dt); if (P.y === 0 && P.vy < 0) P.vy = 0;
+  P.inv = Math.max(0, P.inv - dt); P.shake = Math.max(0, P.shake - dt*3);
+  while (nextRowW < P.dist + FAR){ makeRow(nextRowW); nextRowW += rnd(10, 15) * (1 + (P.speed-7)/30); }
+
+  const lane = Math.round(P.x), duck = ducking(now);
+  for (const o of objs){
+    const z = o.w - P.dist; if (o.done) continue;
+    if (o.t === 'coin'){
+      if (o.lane === lane && Math.abs(z) < .6 && Math.abs(P.y - o.h + .4) < 1.1){ o.done = true; P.coins++; sCoin(); }
+      continue;
+    }
+    if (o.lane !== lane || P.inv > 0) continue;
+    let hit = false;
+    if (o.t === 'low')   hit = Math.abs(z) < .35 && P.y < .5;
+    if (o.t === 'high')  hit = Math.abs(z) < .35 && !duck;
+    if (o.t === 'train') hit = z < .35 && z + o.len > -.35;
+    if (hit){ o.done = true; P.lives--; P.inv = 1.6; P.shake = 1; sHit();
+      if (P.lives <= 0) return gameOver(); }
+  }
+  objs = objs.filter(o => o.w + (o.len || 0) - P.dist > -3);
+}
+const score = () => Math.floor(P.dist) + P.coins*10;
+function gameOver(){
+  setPhase('over'); $('#rHud').classList.add('hidden');
+  let best = 0; try { best = Math.max(+localStorage.getItem('drn-best') || 0, score()); localStorage.setItem('drn-best', best); } catch(e){ best = score(); }
+  $('#rOScore').textContent = score(); $('#rOCoin').textContent = P.coins; $('#rODist').textContent = Math.floor(P.dist) + ' m'; $('#rOBest').textContent = best;
+  $('#rOver').classList.remove('hidden');
+}
+function restart(){ $('#rOver').classList.add('hidden'); $('#rHud').classList.remove('hidden'); reset(); setPhase(camOn && !base.ok ? 'calib' : 'count'); }
+
+/* ---------------- vẽ (giả 3D) ---------------- */
+const hor = () => H*.36, unit = () => Math.min(W*.16, H*.26);
+function proj(x, y, z){
+  const p = 1/(1 + Math.max(z, -.85)/7), g = hor() + (H*.93 - hor())*p, u = unit()*p;
+  return { x:W/2 + x*u, y:g - y*u, u, p };
+}
+function glowLine(a, b, col, w, alpha=1){
+  ctx.globalAlpha = alpha*.25; ctx.strokeStyle = col; ctx.lineWidth = w*4; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.stroke(); ctx.globalAlpha = 1;
+}
+function poly(pts, fill, stroke){ ctx.beginPath(); pts.forEach((q,i) => i ? ctx.lineTo(q.x,q.y) : ctx.moveTo(q.x,q.y)); ctx.closePath();
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); } if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); } }
+function drawBackground(){
+  if (camOn && video.readyState >= 2){
+    const R = vRect(); ctx.save(); ctx.translate(R.dx + R.dw, R.dy); ctx.scale(-1,1); ctx.drawImage(video, 0, 0, R.dw, R.dh); ctx.restore();
+    ctx.fillStyle = 'rgba(10,6,30,.5)'; ctx.fillRect(0,0,W,H);
+  } else {
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#160f3d'); g.addColorStop(.36,'#2a1a5e'); g.addColorStop(1,'#0b0920');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let i=0; i<40; i++) ctx.fillRect((i*211) % W, (i*53 % 100)/100*hor(), 2, 2);
+  }
+}
+function drawTrack(){
+  // nền sáng dưới đường ray
+  const a = proj(-1.6,0,FAR), b = proj(1.6,0,FAR), c = proj(1.6,0,-.8), d = proj(-1.6,0,-.8);
+  const g = ctx.createLinearGradient(0, hor(), 0, H); g.addColorStop(0,'rgba(124,92,255,0)'); g.addColorStop(1,'rgba(124,92,255,.28)');
+  poly([a,b,c,d], g);
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  // tà vẹt chạy theo tốc độ
+  const off = P.dist % 1.6;
+  for (let z = -off; z < FAR; z += 1.6){ if (z < -.8) continue;
+    const al = Math.max(0, 1 - z/FAR) * .55;
+    for (const l of [-1,0,1]) glowLine(proj(l-.32,0,z), proj(l+.32,0,z), '#8a6bff', Math.max(1, 3*proj(0,0,z).p), al);
+  }
+  // ray trong từng làn + vạch chia làn
+  for (const l of [-1,0,1]) for (const s of [-.22,.22]) glowLine(proj(l+s,0,-.8), proj(l+s,0,FAR), '#b06bff', 3, .7);
+  for (const e of [-1.5,-.5,.5,1.5]) glowLine(proj(e,0,-.8), proj(e,0,FAR), e === -1.5 || e === 1.5 ? '#ff4fd8' : '#33e1ff', 4, .9);
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawTrain(o, z){
+  const z0 = Math.max(z, -.8), z1 = z + o.len; if (z1 < -.8) return;
+  const L = o.lane - .42, R = o.lane + .42, h = 1.55;
+  const body = o.col === 'red' ? ['#ff3b5c','#b81d44','#ff8aa0'] : ['#3dff8a','#169c55','#a6ffcb'];
+  const f = [proj(L,0,z0), proj(R,0,z0), proj(R,h,z0), proj(L,h,z0)];
+  const bk = [proj(L,0,z1), proj(R,0,z1), proj(R,h,z1), proj(L,h,z1)];
+  poly([f[3], f[2], bk[2], bk[3]], body[1]);   // nóc
+  if (o.lane < 0) poly([f[1], bk[1], bk[2], f[2]], body[1]);   // hông nhìn từ giữa
+  if (o.lane > 0) poly([f[0], bk[0], bk[3], f[3]], body[1]);
+  poly(f, body[0], body[2]);
+  const u = f[1].x - f[0].x, hh = f[0].y - f[3].y;   // kính + đèn
+  ctx.fillStyle = '#ffe9a8'; ctx.fillRect(f[0].x + u*.12, f[3].y + hh*.15, u*.76, hh*.3);
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff6c8';
+  [.22,.78].forEach(k => { ctx.beginPath(); ctx.arc(f[0].x + u*k, f[3].y + hh*.75, hh*.07, 0, 7); ctx.fill(); });
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawLow(o, z){
+  const L = o.lane - .44, R = o.lane + .44, h = .45, z1 = z + .25;
+  const f = [proj(L,0,z), proj(R,0,z), proj(R,h,z), proj(L,h,z)];
+  poly([f[3], f[2], proj(R,h,z1), proj(L,h,z1)], '#c9c2ff');
+  poly(f, '#fff', '#ff4fd8');
+  ctx.save(); ctx.beginPath(); ctx.rect(f[0].x, f[3].y, f[1].x - f[0].x, f[0].y - f[3].y); ctx.clip();
+  ctx.fillStyle = '#ff3b5c'; const u = f[1].x - f[0].x, hh = f[0].y - f[3].y;
+  for (let i=-2; i<8; i++){ ctx.beginPath(); ctx.moveTo(f[0].x + i*u/6, f[0].y); ctx.lineTo(f[0].x + (i+1)*u/6, f[0].y); ctx.lineTo(f[0].x + (i+2)*u/6, f[3].y); ctx.lineTo(f[0].x + (i+1)*u/6, f[3].y); ctx.fill(); i++; }
+  ctx.restore();
+}
+function drawHigh(o, z){
+  const L = o.lane - .46, R = o.lane + .46;
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const w = Math.max(2, 7*proj(0,0,z).p);
+  glowLine(proj(L,0,z), proj(L,1.45,z), '#ffb03d', w); glowLine(proj(R,0,z), proj(R,1.45,z), '#ffb03d', w);
+  ctx.globalCompositeOperation = 'source-over';
+  const t = [proj(L,1.0,z), proj(R,1.0,z), proj(R,1.4,z), proj(L,1.4,z)];
+  poly(t, '#ffb03d', '#fff3c4');
+  ctx.fillStyle = '#2a1a5e'; ctx.font = `800 ${Math.max(7, Math.min(t[0].y - t[3].y, (t[1].x - t[0].x)*.22))*.75}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('CÚI XUỐNG', (t[0].x + t[1].x)/2, (t[0].y + t[3].y)/2 + 1);
+}
+function drawCoin(o, z, now){
+  const c = proj(o.lane, o.h, z), r = .2*c.u, sx = Math.abs(Math.cos(now/220 + o.w));
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r*2.6); g.addColorStop(0,'rgba(255,200,61,.55)'); g.addColorStop(1,'rgba(255,200,61,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r*2.6, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#ffc83d'; ctx.beginPath(); ctx.ellipse(c.x, c.y, r*Math.max(.15, sx), r, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff1b8'; ctx.beginPath(); ctx.ellipse(c.x, c.y, r*.55*Math.max(.15, sx), r*.55, 0, 0, 7); ctx.fill();
+}
+function drawPlayer(now){
+  if (P.inv > 0 && Math.floor(now/90) % 2) return;   // nhấp nháy khi vừa bị đụng
+  const duck = ducking(now), g = proj(P.x, 0, .3), b = proj(P.x, P.y, .3), u = g.u*.75;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(g.x, g.y, u*.35*(1 - Math.min(.5, P.y/3)), u*.07, 0, 0, 7); ctx.fill();
+  // ván trượt phát sáng
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(51,225,255,.35)'; ctx.beginPath(); ctx.ellipse(b.x, b.y - u*.05, u*.42, u*.12, 0, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#33e1ff'; ctx.beginPath(); ctx.roundRect(b.x - u*.34, b.y - u*.1, u*.68, u*.08, u*.04); ctx.fill();
+  // người chạy
+  const hgt = duck ? .55 : 1.05, sw = Math.sin(P.run*14)*(P.y > 0 || duck ? 0 : 1);
+  const hip = { x:b.x, y:b.y - u*(duck ? .28 : .5) }, sh = { x:b.x, y:b.y - u*hgt }, head = { x:b.x, y:sh.y - u*.2 };
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#ff4fd8'; ctx.lineWidth = u*.13;
+  ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(sh.x, sh.y); ctx.stroke();
+  ctx.lineWidth = u*.09; ctx.strokeStyle = '#ffd2f6';
+  [[1,sw],[-1,-sw]].forEach(([s,k]) => { ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(hip.x + s*u*.12 + k*u*.08, b.y - u*.12); ctx.stroke(); });
+  [[1,-sw],[-1,sw]].forEach(([s,k]) => { ctx.beginPath(); ctx.moveTo(sh.x, sh.y + u*.05); ctx.lineTo(sh.x + s*u*.22, sh.y + u*.2 + k*u*.08); ctx.stroke(); });
+  ctx.fillStyle = '#ffd2f6'; ctx.beginPath(); ctx.arc(head.x, head.y, u*.13, 0, 7); ctx.fill();
+}
+function drawWorld(now){
+  ctx.save();
+  if (P.shake > 0) ctx.translate((Math.random()-.5)*20*P.shake, (Math.random()-.5)*12*P.shake);
+  drawTrack();
+  const list = objs.filter(o => !o.done || o.t !== 'coin').map(o => ({ o, z:o.w - P.dist })).filter(e => e.z < FAR && e.z + (e.o.len||0) > -.8);
+  const far = list.filter(e => e.z > .3).sort((a,b) => b.z - a.z), near = list.filter(e => e.z <= .3).sort((a,b) => b.z - a.z);
+  const one = ({o,z}) => { if (o.done && o.t !== 'train') return;
+    o.t === 'train' ? drawTrain(o,z) : o.t === 'low' ? drawLow(o,z) : o.t === 'high' ? drawHigh(o,z) : drawCoin(o,z,now); };
+  far.forEach(one); drawPlayer(now); near.forEach(one);
+  ctx.restore();
+}
+function text(t, x, y, s, fill='#fff', stroke='rgba(11,9,32,.9)'){
+  ctx.font = `800 ${s}px "Baloo 2", system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = stroke; ctx.lineWidth = s/7; ctx.strokeText(t, x, y); ctx.fillStyle = fill; ctx.fillText(t, x, y);
+}
+function drawSkeleton(){
+  if (!lm) return; const seg = (a,b) => { if (lm[a].v > .4 && lm[b].v > .4){ ctx.beginPath(); ctx.moveTo(lm[a].x, lm[a].y); ctx.lineTo(lm[b].x, lm[b].y); ctx.stroke(); } };
+  ctx.strokeStyle = 'rgba(51,225,255,.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]].forEach(([a,b]) => seg(a,b));
+}
+function drawControls(now){   // thước nhỏ cho biết máy đang thấy bà ở làn nào, nhảy/cúi chưa
+  if (!camOn || !base.ok) return;
+  const x0 = 20, y0 = H - 92, w = 210;
+  ctx.fillStyle = 'rgba(11,9,32,.6)'; ctx.beginPath(); ctx.roundRect(x0, y0, w, 72, 14); ctx.fill();
+  [-1,0,1].forEach((l,i) => { ctx.fillStyle = P.target === l ? '#33e1ff' : 'rgba(255,255,255,.15)'; ctx.fillRect(x0 + 12 + i*64, y0 + 12, 58, 16); });
+  const mx = x0 + w/2 + Math.max(-1.6, Math.min(1.6, ctrl.off))*55;
+  ctx.fillStyle = '#ff4fd8'; ctx.beginPath(); ctx.arc(mx, y0 + 20, 8, 0, 7); ctx.fill();
+  ctx.font = '700 16px "Baloo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.fillText(!lm ? 'Không thấy người!' : P.y > 0 ? 'NHẢY ↑' : ducking(now) ? 'CÚI ↓' : 'đang chạy', x0 + w/2, y0 + 50);
+}
+function draw(now){
+  drawBackground();
+  if (phase === 'calib'){
+    drawSkeleton();
+    const k = Math.min(1, (now - phaseT)/2200);
+    text('Đứng thẳng ở giữa khung hình', W/2, H*.2, 46);
+    text(lm ? 'Giữ yên nhé…' : 'Bước vào khung hình (thấy từ đầu tới hông)', W/2, H*.3, 28, '#33e1ff');
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.setLineDash([10,10]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W/2, H*.36); ctx.lineTo(W/2, H); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(W*.3, H*.9, W*.4, 12); ctx.fillStyle = '#33e1ff'; ctx.fillRect(W*.3, H*.9, W*.4*k, 12);
+    return;
+  }
+  if (phase === 'menu'){ P.dist += .12; drawTrack(); return; }
+  drawWorld(now);
+  if (camOn) drawSkeleton();
+  if (phase === 'count'){ const n = 3 - Math.floor((now - phaseT)/1000); text(n > 0 ? String(n) : 'CHẠY!', W/2, H*.3, 150, '#ffc83d'); }
+  if (phase === 'run' && P.dist < 60) text('Bước trái/phải · Nhảy · Ngồi xuống', W/2, H*.14, 30, '#33e1ff');
+  drawControls(now);
+  $('#rScore').textContent = score(); $('#rCoin').textContent = P.coins; $('#rLife').textContent = '♥'.repeat(Math.max(0,P.lives)) + '♡'.repeat(3 - Math.max(0,P.lives));
+}
+function begin(){ $('#rHud').classList.remove('hidden'); $('#rOver').classList.add('hidden'); reset(); calib = []; base.ok = false; setPhase(camOn ? 'calib' : 'count'); lastT = performance.now(); }
+$('#rAgain').onclick = restart;
+$('#rMenu').onclick = () => { $('#rOver').classList.add('hidden'); $('#rHud').classList.add('hidden'); setPhase('menu'); exitToMenu(); };
+function key(e){
+  const k = e.key;
+  if (phase === 'run'){
+    if (k === 'ArrowLeft'){ P.target = Math.max(-1, P.target - 1); sLane(); }
+    if (k === 'ArrowRight'){ P.target = Math.min(1, P.target + 1); sLane(); }
+    if (k === 'ArrowUp' || k === ' '){ e.preventDefault(); jump(); }
+    if (k === 'ArrowDown'){ e.preventDefault(); P.duckUntil = performance.now() + 750; sDuck(); }
+  }
+  if ((k === 'c' || k === 'C') && camOn && (phase === 'run' || phase === 'count')){ calib = []; base.ok = false; setPhase('calib'); }
+  if (k === 'Enter' && phase === 'over') restart();
+}
+return { begin, key, frame(now){ syncPose(now); update(now); draw(now); } };
+
+}
+
+const runner = makeRunner(() => { show('#menu', true); setPhase('menu'); });
+function startRunner(){
+  solo = true; show('#menu', false); show('#hud', false); show('#final', false);
+  phase = 'runner'; phaseStart = performance.now(); $('#goBtn').classList.add('hidden'); runner.begin();
+}
+
+/* ================= GAME 4: CHÉM HOA QUẢ ================= */
+function makeFruit(){
+  const DUR = 60000;            // mỗi ván 60 giây
+  let fph = 'ready', ft = 0, fruits = [], halves = [], drops = [], splats = [], pops = [], nextWave = 0, last = performance.now();
+  const blades = players.map(() => [[], []]);   // mỗi người 2 tay, mỗi tay 1 vệt chém
+  const lmRef = [null, null], combo = [{ n:0, t:0 }, { n:0, t:0 }], stats = players.map(() => ({ cut:0, bomb:0, best:0 }));
+  const mouse = { down:false, x:0, y:0 };
+  const KINDS = [
+    { k:'dưa hấu',   skin:'#2f9e44', in:'#ff4d5e', rim:'#e9f5db', juice:'#ff4d5e', r:1.25 },
+    { k:'cam',       skin:'#ff9f1c', in:'#ffc06e', rim:'#fff0d6', juice:'#ffa62b', r:.9 },
+    { k:'táo',       skin:'#e63946', in:'#fff3c4', rim:'#fff8e1', juice:'#fff3c4', r:.9 },
+    { k:'chanh',     skin:'#ffd60a', in:'#fff3a3', rim:'#fffbe0', juice:'#ffe14d', r:.8 },
+    { k:'thanh long',skin:'#e0218a', in:'#fbf7f4', rim:'#ffd1ea', juice:'#ff8fc8', r:1.05 },
+    { k:'kiwi',      skin:'#8d6e4f', in:'#7cc242', rim:'#e7f5c7', juice:'#9be15d', r:.85 },
+  ];
+  const rnd = (a,b) => a + Math.random()*(b-a);
+  const sc = () => H/720;
+  const area = i => solo ? [0, W] : (i ? [W/2, W] : [0, W/2]);
+
+  function start(){
+    fruits = []; halves = []; drops = []; splats = []; pops = [];
+    players.forEach((p,i) => { p.score = 0; blades[i] = [[], []]; combo[i] = { n:0, t:0 }; stats[i] = { cut:0, bomb:0, best:0 }; });
+    document.querySelector('.tag.p2').style.visibility = solo ? 'hidden' : '';
+    players[0].name = solo ? 'Bạn' : 'Người 1'; $('#n1').textContent = players[0].name;
+    show('#hud', true); fph = 'ready'; ft = performance.now(); nextWave = 0; last = ft;
+  }
+  /* ----- ném trái cây ----- */
+  function launch(side, x, kindIdx, bomb, vxDir, delay){
+    const [a, b] = area(side), g = H*1.5, apex = rnd(.12, .42)*H, vy = -Math.sqrt(2*g*(H + 60 - apex));
+    const K = KINDS[kindIdx];
+    fruits.push({ side, x: a + x*(b-a), y: H + 60, vx: vxDir*rnd(.05,.16)*(b-a), vy, g, rot: rnd(0,6), vr: rnd(-3,3),
+      r: (bomb ? 40 : 46*K.r)*sc()*(solo ? 1.15 : 1), K, bomb, wait: delay, hit:false });
+  }
+  function wave(now){
+    const el = now - ft, k = Math.min(1, el/DUR);
+    const n = 1 + Math.floor(Math.random()*(2 + k*3));
+    const plan = Array.from({ length:n }, (_, i) => {
+      const x = rnd(.15, .85);
+      return { x, kind: Math.floor(Math.random()*KINDS.length), bomb: Math.random() < .1 + k*.12 && i > 0, dir: x < .5 ? 1 : -1, delay: i*rnd(80, 260) };
+    });
+    // 2 người: ném y hệt nhau ở 2 nửa (lật gương) cho công bằng
+    act().forEach(p => plan.forEach(q => launch(p.i, p.i && !solo ? 1 - q.x : q.x, q.kind, q.bomb, p.i && !solo ? -q.dir : q.dir, q.delay)));
+    nextWave = now + rnd(1500, 2300) - k*700;
+  }
+  /* ----- vệt chém từ tay ----- */
+  function handPts(P){
+    const pt = (w, idx) => {   // kéo dài cổ tay về phía ngón trỏ cho giống mũi dao
+      if (P[w].v < .35) return null;
+      const f = P[idx].v > .35 ? P[idx] : P[w];
+      return { x: P[w].x + (f.x - P[w].x)*1.6, y: P[w].y + (f.y - P[w].y)*1.6 };
+    };
+    return [pt(15, 19), pt(16, 20)];
+  }
+  function feedBlades(now){
+    act().forEach(p => {
+      if (p.lm && p.lm !== lmRef[p.i]){ lmRef[p.i] = p.lm;
+        handPts(p.lm).forEach((h, j) => { if (h){ blades[p.i][j].push({ ...h, t:now }); cutAlong(p.i, blades[p.i][j], now); } });
+      }
+    });
+    if (!camOn && mouse.down){ const tr = blades[0][0], l = tr[tr.length-1];
+      if (!l || Math.hypot(l.x - mouse.x, l.y - mouse.y) > 2){ tr.push({ x:mouse.x, y:mouse.y, t:now }); cutAlong(0, tr, now); } }
+    blades.forEach(bs => bs.forEach((tr, j) => { while (tr.length && now - tr[0].t > 180) tr.shift(); }));
+  }
+  function segDist(px, py, a, b){
+    const dx = b.x - a.x, dy = b.y - a.y, L = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((px-a.x)*dx + (py-a.y)*dy)/L));
+    return Math.hypot(px - (a.x + t*dx), py - (a.y + t*dy));
+  }
+  function cutAlong(i, tr, now){
+    if (tr.length < 2 || fph !== 'play') return;
+    const a = tr[tr.length-2], b = tr[tr.length-1];
+    const spd = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, b.t - a.t) * 16;   // px mỗi khung hình
+    if (spd < 14*sc()) return;   // tay phải vung đủ nhanh mới chém
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    for (const f of fruits){
+      if (f.hit || f.wait > 0 || segDist(f.x, f.y, a, b) > f.r) continue;
+      f.hit = true; f.by = i;
+      if (f.bomb){ boom(f, i, now); continue; }
+      slice(f, ang, i, now);
+    }
+  }
+  function slice(f, ang, i, now){
+    const p = players[i]; p.score += 10; stats[i].cut++; beep(700 + Math.random()*300, .07, 'triangle', .12, 1.6);
+    const nx = Math.cos(ang + Math.PI/2), ny = Math.sin(ang + Math.PI/2);
+    [-1, 1].forEach(s => halves.push({ x:f.x, y:f.y, vx:f.vx + s*nx*140*sc(), vy:f.vy*.4 + s*ny*140*sc() - 80*sc(), g:f.g, r:f.r, K:f.K, ang, side:s, rot:0, vr:s*rnd(2,5) }));
+    for (let k=0; k<14; k++) drops.push({ x:f.x, y:f.y, vx:rnd(-260,260)*sc(), vy:rnd(-320,120)*sc(), r:rnd(3,8)*sc(), c:f.K.juice, life:1 });
+    splats.push({ x:f.x, y:f.y, r:f.r*1.3, c:f.K.juice, t:now, blobs:Array.from({length:7}, () => [rnd(-1,1), rnd(-1,1), rnd(.25,.6)]) });
+    const c = combo[i]; if (now - c.t < 260) c.n++; else { settleCombo(i); c.n = 1; } c.t = now; c.x = f.x; c.y = f.y;
+  }
+  function settleCombo(i){
+    const c = combo[i]; if (c.n >= 3){ const b = c.n*5; players[i].score += b; stats[i].best = Math.max(stats[i].best, c.n);
+      pops.push({ x:c.x, y:c.y - 40, s:`Combo x${c.n}  +${b}`, c:'#ffd23f', t:performance.now(), big:true }); beep(1046,.12); setTimeout(() => beep(1318,.15), 90); }
+    c.n = 0;
+  }
+  function boom(f, i, now){
+    const p = players[i]; p.score = Math.max(0, p.score - 30); stats[i].bomb++;
+    beep(80, .5, 'sawtooth', .2, .4);
+    for (let k=0; k<26; k++) drops.push({ x:f.x, y:f.y, vx:rnd(-500,500)*sc(), vy:rnd(-500,300)*sc(), r:rnd(3,9)*sc(), c:k%2 ? '#ffb703' : '#ff4d5e', life:1 });
+    pops.push({ x:f.x, y:f.y - 30, s:'BOM!  −30', c:'#ff4d5e', t:now, big:true });
+    f.flash = now; flashT = now;
+  }
+  let flashT = 0;
+  /* ----- cập nhật ----- */
+  function update(now){
+    const dt = Math.min(.05, (now - last)/1000); last = now;
+    feedBlades(now);
+    if (fph === 'ready' && now - ft > 3000){ fph = 'play'; ft = now; nextWave = now + 300; beep(990,.2); }
+    if (fph === 'play'){
+      if (now >= nextWave && now - ft < DUR - 2500) wave(now);
+      if (now - ft > DUR && !fruits.some(f => !f.hit && f.y < H + 80)){ combo.forEach((_, i) => settleCombo(i)); return finish(); }
+    }
+    for (const f of fruits){
+      if (f.wait > 0){ f.wait -= dt*1000; continue; }
+      f.vy += f.g*dt; f.x += f.vx*dt; f.y += f.vy*dt; f.rot += f.vr*dt;
+      if (f.bomb && !f.hit && Math.random() < .5) drops.push({ x:f.x + Math.cos(f.rot)*f.r*.9, y:f.y - f.r*.9, vx:rnd(-40,40), vy:rnd(-80,-20), r:2.5*sc(), c:'#ffd23f', life:.5 });
+    }
+    fruits = fruits.filter(f => !f.hit && (f.wait > 0 || f.y < H + 120 || f.vy < 0));
+    for (const h of halves){ h.vy += h.g*dt; h.x += h.vx*dt; h.y += h.vy*dt; h.rot += h.vr*dt; }
+    halves = halves.filter(h => h.y < H + 150);
+    for (const d of drops){ d.vy += H*1.2*dt; d.x += d.vx*dt; d.y += d.vy*dt; d.life -= dt*1.6; }
+    drops = drops.filter(d => d.life > 0);
+    splats = splats.filter(s => now - s.t < 2500); pops = pops.filter(p => now - p.t < 1100);
+    combo.forEach((c, i) => { if (c.n && now - c.t > 260) settleCombo(i); });
+  }
+  function finish(){
+    fph = 'end'; setPhase('final');
+    const [a, b] = players, row = p => `<div class="card p${p.i+1} ${p.score >= Math.max(a.score, solo ? 0 : b.score) ? 'win' : ''}">
+      <div class="nm" style="color:${p.color}">${p.name}</div><div class="big">${p.score}</div>
+      <div class="meta">Chém ${stats[p.i].cut} trái · dính ${stats[p.i].bomb} bom · combo lớn nhất x${stats[p.i].best || 1}</div></div>`;
+    $('#fnTitle').textContent = solo ? `Bạn được ${a.score} điểm!` : a.score === b.score ? 'Hòa nhau!' : (a.score > b.score ? a : b).name + ' thắng!';
+    $('#fnCols').style.gridTemplateColumns = solo ? '1fr' : '';
+    $('#fnCols').innerHTML = act().map(row).join('');
+    show('#final', true); [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f,.15), i*130));
+  }
+  /* ----- vẽ ----- */
+  function drawSkin(K, r){
+    ctx.fillStyle = K.skin; ctx.beginPath();
+    if (K.k === 'chanh') ctx.ellipse(0, 0, r*1.15, r*.85, 0, 0, 7); else ctx.arc(0, 0, r, 0, 7);
+    ctx.fill();
+    if (K.k === 'dưa hấu'){ ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip(); ctx.strokeStyle = '#1b5e20'; ctx.lineWidth = r*.13;
+      for (let s=-2; s<=2; s++){ ctx.beginPath(); for (let y=-r; y<=r; y+=r/6) ctx.lineTo(s*r*.42 + Math.sin(y/r*6)*r*.05, y); ctx.stroke(); } ctx.restore(); }
+    if (K.k === 'cam'){ ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let s=0; s<9; s++){ ctx.beginPath(); ctx.arc(Math.cos(s*2.4)*r*.6, Math.sin(s*2.4)*r*.6, r*.06, 0, 7); ctx.fill(); } }
+    if (K.k === 'táo'){ ctx.fillStyle = '#5a3825'; ctx.fillRect(-r*.05, -r*1.15, r*.1, r*.35); ctx.fillStyle = '#52b788'; ctx.beginPath(); ctx.ellipse(r*.22, -r*1.0, r*.25, r*.11, -.5, 0, 7); ctx.fill(); }
+    if (K.k === 'thanh long'){ ctx.fillStyle = '#7bc043'; for (let s=0; s<7; s++){ const a = s*.9; ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(r*.55, -r*.15); ctx.lineTo(r*1.25, 0); ctx.lineTo(r*.55, r*.15); ctx.fill(); ctx.restore(); } }
+    if (K.k === 'kiwi'){ ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let s=0; s<14; s++){ ctx.fillRect(Math.cos(s*2.4)*r*.7, Math.sin(s*2.4)*r*.7, r*.05, r*.12); } }
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(-r*.35, -r*.4, r*.28, r*.16, -.6, 0, 7); ctx.fill();
+  }
+  function drawInside(K, r){
+    ctx.fillStyle = K.skin; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+    ctx.fillStyle = K.rim; ctx.beginPath(); ctx.arc(0, 0, r*.88, 0, 7); ctx.fill();
+    ctx.fillStyle = K.in; ctx.beginPath(); ctx.arc(0, 0, r*.78, 0, 7); ctx.fill();
+    if (K.k === 'dưa hấu' || K.k === 'thanh long' || K.k === 'kiwi'){ ctx.fillStyle = K.k === 'kiwi' ? '#222' : '#1d1d1d';
+      for (let s=0; s<12; s++){ const a = s*2.39, d = r*(.25 + (s%3)*.15); ctx.beginPath(); ctx.ellipse(Math.cos(a)*d, Math.sin(a)*d, r*.04, r*.07, a, 0, 7); ctx.fill(); } }
+    if (K.k === 'cam' || K.k === 'chanh'){ ctx.strokeStyle = K.rim; ctx.lineWidth = r*.05; for (let s=0; s<8; s++){ ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(s*.785)*r*.78, Math.sin(s*.785)*r*.78); ctx.stroke(); } }
+  }
+  function drawBomb(f, now){
+    const r = f.r;
+    ctx.fillStyle = '#1b1b24'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = r*.12; ctx.beginPath(); ctx.arc(0, 0, r*.7, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${r*.9}px "Baloo 2", system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✕', 0, r*.05);
+    ctx.fillStyle = '#6b6b78'; ctx.fillRect(-r*.18, -r*1.2, r*.36, r*.3);
+    ctx.fillStyle = Math.floor(now/80)%2 ? '#ffd23f' : '#ff7a2f'; ctx.beginPath(); ctx.arc(0, -r*1.3, r*.16, 0, 7); ctx.fill();
+  }
+  function drawBlades(now){
+    blades.forEach((bs, i) => bs.forEach(tr => {
+      if (tr.length < 2) return;
+      for (let k=1; k<tr.length; k++){
+        const a = tr[k-1], b = tr[k], age = (now - b.t)/180, w = (k/tr.length)*14*sc()*(1 - age);
+        if (w <= 0) continue;
+        ctx.strokeStyle = players[i].color; ctx.globalAlpha = .45*(1 - age); ctx.lineWidth = w*2.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.globalAlpha = 1 - age; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }));
+    act().forEach(p => { if (!p.lm) return; handPts(p.lm).forEach(h => { if (!h) return;
+      ctx.strokeStyle = p.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(h.x, h.y, 16*sc(), 0, 7); ctx.stroke(); }); });
+  }
+  function draw(now){
+    if (camOn) drawCamera(); else { const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#5a3b24'); g.addColorStop(1,'#2e1c10'); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 3; for (let x=0; x<W; x+=W/7){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); } }
+    if (!solo){ act().forEach(p => { ctx.fillStyle = p.color + '14'; ctx.fillRect(p.i ? W/2 : 0, 0, W/2, H); });
+      ctx.save(); ctx.setLineDash([14,12]); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(W/2, 70); ctx.lineTo(W/2, H); ctx.stroke(); ctx.restore(); }
+    for (const s of splats){ const a = 1 - (now - s.t)/2500; ctx.globalAlpha = .55*a; ctx.fillStyle = s.c;
+      s.blobs.forEach(([bx, by, br]) => { ctx.beginPath(); ctx.arc(s.x + bx*s.r, s.y + by*s.r, br*s.r, 0, 7); ctx.fill(); }); }
+    ctx.globalAlpha = 1;
+    for (const h of halves){ ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.ang + h.rot);
+      ctx.beginPath(); ctx.rect(-h.r*1.4, h.side < 0 ? -h.r*1.4 : 0, h.r*2.8, h.r*1.4); ctx.clip(); drawInside(h.K, h.r); ctx.restore(); }
+    for (const f of fruits){ if (f.wait > 0) continue; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); f.bomb ? drawBomb(f, now) : drawSkin(f.K, f.r); ctx.restore(); }
+    for (const d of drops){ ctx.globalAlpha = Math.max(0, d.life); ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (now - flashT < 250){ ctx.fillStyle = `rgba(255,255,255,${.6*(1 - (now - flashT)/250)})`; ctx.fillRect(0,0,W,H); }
+    drawBlades(now);
+    for (const p of pops){ const k = (now - p.t)/1100; ctx.globalAlpha = 1 - k; text(p.s, p.x, p.y - k*60, p.big ? 40 : 28, p.c); ctx.globalAlpha = 1; }
+    if (fph === 'ready'){
+      const n = 3 - Math.floor((now - ft)/1000);
+      text('Vung tay thật nhanh để chém!', W/2, H*.25, 44, '#ffd23f');
+      text('Né bom đen có dấu ✕  (−30 điểm)', W/2, H*.35, 28, '#fff');
+      text(n > 0 ? String(n) : 'CHÉM!', W/2, H*.58, 140, '#fff');
+      if (!camOn) text('Không có camera: giữ chuột trái và kéo để chém', W/2, H*.8, 26, '#fff');
+    }
+    const left = fph === 'play' ? Math.max(0, Math.ceil((DUR - (now - ft))/1000)) : 60;
+    $('#s1').textContent = players[0].score; $('#s2').textContent = players[1].score;
+    $('#roundTag').textContent = `⏱ ${left}s`;
+    if (fph === 'play' && left <= 5 && left > 0) text(String(left), W/2, H*.15, 70, '#ff4d5e');
+  }
+  cv.addEventListener('mousedown', e => { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; });
+  addEventListener('mouseup', () => { mouse.down = false; });
+  cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  return { start, frame(now){ update(now); if (fph !== 'end') draw(now); }, get fruits(){ return fruits; } };
+}
+const fruitGame = makeFruit();
+function startFruit(){
+  const m = $('#mode').value; solo = m === '1';
+  show('#menu', false); show('#final', false); $('#goBtn').classList.add('hidden');
+  phase = 'fruit'; phaseStart = performance.now(); fruitGame.start();
+}
+
+/* ---------- input ---------- */
+$('#startCam').onclick = async () => {
+  beep(660,.05,'sine',.01);
+  try { if (!camOn) await startCamera(); setStatus(''); game === 'runner' ? startRunner() : game === 'fruit' ? startFruit() : startGame(); }
+  catch(e){ console.error(e); setStatus('Không mở được camera hoặc bộ nhận diện. Bạn thử “Chơi bằng bàn phím”, hoặc mở trang qua https/localhost.'); }
+};
+$('#startKb').onclick = () => { beep(660,.05,'sine',.01);
+  if (game === 'wall') return setStatus('Vượt Tường cần camera, bạn bấm “Bật camera & chơi” nhé.'); game === 'runner' ? startRunner() : game === 'fruit' ? startFruit() : startGame(); };
+let game = 'birds';
+function pickGame(g){
+  game = g; ['birds','wall','fruit','runner'].forEach(x => { $('#g-'+x).classList.toggle('active', g === x); $('#how-'+x).style.display = g === x ? '' : 'none'; });
+  $('#mode').parentElement.style.display = g === 'runner' ? 'none' : '';
+  $('#rounds').parentElement.style.display = g === 'runner' || g === 'fruit' ? 'none' : '';
+  $('#showCount').parentElement.style.display = g === 'birds' ? '' : 'none'; setStatus('');
+  const co = $('#mode option[value=coop]'); co.hidden = g !== 'wall'; if (g !== 'wall' && $('#mode').value === 'coop') $('#mode').value = '2';
+}
+$('#g-birds').onclick = () => pickGame('birds');
+$('#g-wall').onclick = () => pickGame('wall');
+$('#g-runner').onclick = () => pickGame('runner');
+$('#g-fruit').onclick = () => pickGame('fruit');
+$('#camOff').onclick = () => {   // tắt hẳn camera (đèn camera sẽ tắt)
+  (video.srcObject?.getTracks() || []).forEach(t => t.stop()); video.srcObject = null; camOn = false;
+  players.forEach(p => p.lm = null); $('#camOff').classList.add('hidden'); setStatus('Đã tắt camera.');
+};
+$('#nextBtn').onclick = nextRound;
+$('#goBtn').onclick = forceStart;
+$('#againBtn').onclick = () => { show('#final', false); game === 'fruit' ? startFruit() : startGame(); };
+$('#menuBtn').onclick = () => { show('#final', false); show('#hud', false); show('#menu', true); setPhase('menu'); };
+addEventListener('keydown', e => {
+  if (phase === 'runner') return runner.key(e);
+  const now = performance.now(), k = e.key.toLowerCase();
+  if (e.repeat) return;
+  if (k === 'a') onClap(players[0], now);
+  if (k === 'l') onClap(players[1], now);
+  if ((k === 's' || k === 'k') && game === 'birds'){ const p = players[k === 's' ? 0 : 1];
+    if (phase === 'setup' && !p.ready){ p.ready = true; beep(880,.12); if (act().every(q=>q.ready)) setTimeout(startRound, 600); }
+    else if (phase === 'input' && !p.locked && p.count > 0) lock(p, now); }
+  if (k === ' '){ e.preventDefault(); if (phase === 'reveal') nextRound(); else if (phase === 'setup') forceStart(); }
+});
+</script>
+</body>
+</html>
