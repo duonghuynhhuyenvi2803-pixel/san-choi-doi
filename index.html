@@ -232,9 +232,14 @@ async function startCamera(){
   const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
   const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numPoses:2,
     minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
-  try { detector = await v.PoseLandmarker.createFromOptions(fs, opts('GPU')); }
-  catch(e){ detector = await v.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+  const make = async o => { try { return await v.PoseLandmarker.createFromOptions(fs, o('GPU')); } catch(e){ return await v.PoseLandmarker.createFromOptions(fs, o('CPU')); } };
+  // 2 bộ nhận diện riêng cho 2 nửa khung hình: mỗi nửa chỉ tìm 1 người, để người đứng xa/bị che không bị bỏ sót
+  const half = d => ({ ...opts(d), numPoses:1, minPoseDetectionConfidence:.4, minPosePresenceConfidence:.4, minTrackingConfidence:.4 });
+  halfDet = [await make(half), await make(half)];
+  detector = await make(opts);
 }
+const OV = .15, CROPS = [[.5 - OV, 1], [0, .5 + OV]];   // vùng ảnh gốc (chưa lật gương) cho Người 1 (trái màn hình) và Người 2 (phải màn hình), chồng lên nhau 15%
+let halfDet = null; const hcv = [0,1].map(() => document.createElement('canvas')), hcx = hcv.map(c => c.getContext('2d'));
 function videoRect(){
   const vw = video.videoWidth || 16, vh = video.videoHeight || 9, s = Math.max(W/vw, H/vh);
   const dw = vw*s, dh = vh*s; return { dx:(W-dw)/2, dy:(H-dh)/2, dw, dh };
@@ -242,16 +247,32 @@ function videoRect(){
 function detect(now){
   if (!detector || video.readyState < 2 || video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
-  let res; try { res = detector.detectForVideo(video, now); } catch(e){ return; }
   const r = videoRect();
-  const poses = (res.landmarks || []).map(lm => {
-    const pts = lm.map(p => ({ x:r.dx + (1-p.x)*r.dw, y:r.dy + p.y*r.dh, v:p.visibility ?? 1 })); // mirrored
-    return { pts, cx:(pts[11].x + pts[12].x)/2 };
-  });
+  const toPose = (lm, a=0, b=1) => {   // đổi tọa độ (có thể từ ảnh cắt) sang tọa độ màn hình đã lật gương
+    const pts = lm.map(p => { const x = a + p.x*(b-a); return { x:r.dx + (1-x)*r.dw, y:r.dy + p.y*r.dh, v:p.visibility ?? 1 }; });
+    return { pts, cx:(pts[11].x + pts[12].x)/2, sw:Math.hypot(pts[11].x - pts[12].x, pts[11].y - pts[12].y) };
+  };
   let slot = [null, null];
-  if (solo){ if (poses.length) slot[0] = poses.reduce((a,b) => Math.abs(a.cx-W/2) < Math.abs(b.cx-W/2) ? a : b); }   // 1 người: lấy người đứng giữa nhất
-  else if (poses.length === 1) slot[poses[0].cx < W/2 ? 0 : 1] = poses[0];
-  else if (poses.length >= 2){ poses.sort((a,b)=>a.cx-b.cx); slot = [poses[0], poses[poses.length-1]]; }
+  if (solo || !halfDet){
+    let res; try { res = detector.detectForVideo(video, now); } catch(e){ return; }
+    const poses = (res.landmarks || []).map(lm => toPose(lm));
+    if (solo){ if (poses.length) slot[0] = poses.reduce((a,b) => Math.abs(a.cx-W/2) < Math.abs(b.cx-W/2) ? a : b); }   // 1 người: lấy người đứng giữa nhất
+    else if (poses.length === 1) slot[poses[0].cx < W/2 ? 0 : 1] = poses[0];
+    else if (poses.length >= 2){ poses.sort((a,b)=>a.cx-b.cx); slot = [poses[0], poses[poses.length-1]]; }
+  } else {   // 2 người: quét riêng từng nửa
+    const vw = video.videoWidth, vh = video.videoHeight;
+    CROPS.forEach(([a, b], i) => {
+      const cw = Math.max(1, Math.round((b - a)*vw)), c = hcv[i];
+      if (c.width !== cw || c.height !== vh){ c.width = cw; c.height = vh; }
+      hcx[i].drawImage(video, Math.round(a*vw), 0, cw, vh, 0, 0, cw, vh);
+      let res; try { res = halfDet[i].detectForVideo(c, now); } catch(e){ return; }
+      const lm = res.landmarks && res.landmarks[0]; if (!lm) return;
+      const P = toPose(lm, a, b);
+      if (i === 0 ? P.cx < W*.58 : P.cx > W*.42) slot[i] = P;   // người phải đứng đúng bên của mình
+    });
+    // vùng chồng nhau có thể bắt trùng 1 người: giữ cho đúng bên
+    if (slot[0] && slot[1] && Math.abs(slot[0].cx - slot[1].cx) < Math.max(slot[0].sw, slot[1].sw)) slot[slot[0].cx < W/2 ? 1 : 0] = null;
+  }
   slot.forEach((p,i) => { const pl = players[i];
     if (p){ pl.lm = p.pts; pl.seen = now; handlePose(pl, now); }
     else if (now - pl.seen > 500){ pl.lm = null; pl.holdStart = 0; } });
